@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>RatioFill: two Phoenix perp legs, one atomic instruction</title>
+    <title>RatioFill: two Phoenix perp legs, one transaction, both or neither</title>
     <meta
       name="description"
-      content="Open a hedged pair on Phoenix perps in one Solana instruction. Both legs fill inside your limits, or the whole trade reverts."
+      content="Open a hedged pair on Phoenix perps in one Solana transaction. Both legs fill inside your limits, or the whole trade is cancelled and nothing changes."
     />
     <meta name="color-scheme" content="light" />
     <link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -14,7 +14,7 @@
     <link rel="preload" href="/img/hero.webp" as="image" type="image/webp" fetchpriority="high" />
   </head>
   <body>
-    <a class="skip" href="#ticket">Skip to the ticket</a>
+    <a class="skip" href="#order">Skip to the order form</a>
 
     <header class="hero">
       <picture class="hero-photo">
@@ -23,15 +23,15 @@
           src="/img/hero.jpg"
           width="1920"
           height="1080"
-          alt="A two-part carbon order pad, white over canary, on a slate desk beside a rubber stamp with violet ink and a ballpoint pen."
+          alt="A two-part order pad on a slate desk, next to a rubber stamp and a ballpoint pen."
           fetchpriority="high"
         />
       </picture>
       <nav class="nav" aria-label="Main">
         <a class="wordmark" href="#top">RatioFill</a>
         <ul>
-          <li><a href="#ticket">Ticket</a></li>
-          <li><a href="#proof">Proof</a></li>
+          <li><a href="#order">Order</a></li>
+          <li><a href="#results">Test results</a></li>
           <li><a href="#how">How it works</a></li>
           <li><a data-github href="https://github.com/">GitHub</a></li>
         </ul>
@@ -39,255 +39,365 @@
       <div class="hero-copy" id="top">
         <h1><span>Two legs.</span> <span>One signature.</span> <span>Or nothing.</span></h1>
         <p>
-          RatioFill opens a hedged pair on Phoenix perps in one Solana instruction. Both legs fill inside your
-          limits, or the whole trade reverts.
+          RatioFill buys one Phoenix perpetual and sells another in a single Solana transaction. Both legs fill
+          inside your limits, or the whole trade is cancelled.
         </p>
         <div class="hero-actions">
-          <a class="button button-paper button-primary" href="#ticket">Write a ticket</a>
-          <a class="button button-line" href="#proof">See the proof</a>
+          <a class="button button-primary" href="#order">Build a pair order</a>
+          <a class="button button-on-photo" href="#results">See test results</a>
         </div>
       </div>
     </header>
 
     <main>
-      <section class="column how" id="how" aria-labelledby="how-title">
-        <h2 id="how-title">How a pair ticket works</h2>
-        <ol class="steps">
-          <li>
-            <h3>Write both legs</h3>
-            <p>
-              Pick the long, the short, leg A's size and the hedge ratio. The ticket sizes leg B from the live
-              Phoenix mids, the way a carbon pad copies the top sheet onto the one under it.
-            </p>
-          </li>
-          <li>
-            <h3>Sign once</h3>
-            <p>
-              One signature covers one instruction. Inside it, RatioFill places both legs as Phoenix
-              immediate-or-cancel market orders, then checks each fill, the executed ratio and the combined
-              slippage before it returns.
-            </p>
-          </li>
-          <li class="step-stamp">
-            <div>
-              <h3>One stamp across both copies</h3>
+      <!-- ------------------------------------------------ how it works -->
+      <section class="how" id="how" aria-labelledby="how-title">
+        <div class="wrap">
+          <h2 id="how-title">How it works</h2>
+          <p class="lede">
+            A pair trade is two orders, called legs: one in a market you think goes up, one in a market you think
+            goes down, sized to the same dollar value so the two sides cancel out market-wide moves.
+          </p>
+          <ol class="steps">
+            <li>
+              <svg class="step-art" viewBox="0 0 160 96" aria-hidden="true" focusable="false">
+                <rect class="art-card" x="6" y="10" width="62" height="34" rx="7" />
+                <text class="art-text" x="37" y="32" text-anchor="middle">SOL</text>
+                <rect class="art-card" x="92" y="52" width="62" height="34" rx="7" />
+                <text class="art-text" x="123" y="74" text-anchor="middle">BTC</text>
+                <path class="art-link" d="M68 27h18a6 6 0 0 1 6 6v36" />
+                <rect class="art-chip" x="60" y="54" width="40" height="22" rx="11" />
+                <text class="art-chip-text" x="80" y="69" text-anchor="middle">1 : 1</text>
+              </svg>
+              <h3>Pick two markets and a hedge ratio</h3>
               <p>
-                Every check holds and both legs are filled. Anything misses and the transaction reverts, so
-                neither leg exists. Nothing in between can happen.
+                Choose the market to buy and the one to sell. A hedge ratio of 1 makes both sides the same dollar
+                value. The form works out the second size from live Phoenix prices.
               </p>
+            </li>
+            <li>
+              <svg class="step-art" viewBox="0 0 160 96" aria-hidden="true" focusable="false">
+                <rect class="art-card" x="26" y="8" width="108" height="80" rx="9" />
+                <path class="art-line art-buy" d="M40 28h48" />
+                <path class="art-line" d="M40 44h64" />
+                <path class="art-sign" d="M42 70c8-10 12-10 14-2s6 6 12-4 10-6 12 2 8 2 14-6" />
+                <path class="art-rule" d="M40 76h80" />
+              </svg>
+              <h3>Sign once</h3>
+              <p>
+                One signature covers one transaction that holds both orders. There is no moment where only one of
+                them has been sent.
+              </p>
+            </li>
+            <li>
+              <svg class="step-art" viewBox="0 0 160 96" aria-hidden="true" focusable="false">
+                <rect class="art-card art-ok" x="6" y="12" width="68" height="72" rx="9" />
+                <path class="art-tick" d="M18 34l6 6l11-12" />
+                <path class="art-line" d="M42 34h22" />
+                <path class="art-tick" d="M18 60l6 6l11-12" />
+                <path class="art-line" d="M42 60h22" />
+                <rect class="art-card art-safe" x="86" y="12" width="68" height="72" rx="9" />
+                <path class="art-dash" d="M98 34h14" />
+                <path class="art-line art-faint" d="M122 34h22" />
+                <path class="art-dash" d="M98 60h14" />
+                <path class="art-line art-faint" d="M122 60h22" />
+              </svg>
+              <h3>Both fill, or nothing changes</h3>
+              <p>
+                Both legs fill inside your limits, or the whole trade is cancelled and your positions stay exactly
+                as they were.
+              </p>
+            </li>
+          </ol>
+
+          <div class="compare" role="group" aria-labelledby="compare-title">
+            <h3 class="compare-title" id="compare-title">Why one transaction matters</h3>
+            <div class="compare-grid" data-compare>
+              <p class="loading-line">Loading the recorded runs.</p>
             </div>
-            <picture>
-              <source srcset="/img/stamp.webp" type="image/webp" />
-              <img
-                src="/img/stamp.jpg"
-                width="576"
-                height="1024"
-                loading="lazy"
-                alt="A violet ring stamp pressed across the perforation, half on the white copy and half on the canary copy."
-              />
-            </picture>
-          </li>
-        </ol>
+          </div>
+        </div>
       </section>
 
-      <section class="desk" id="ticket" aria-labelledby="ticket-title">
-        <div class="desk-head">
-          <h2 id="ticket-title">Write a pair ticket</h2>
-          <p>
-            Prices come from the live Phoenix order books. Leg B's size follows from your ratio. Nothing is sent
-            from this page.
-          </p>
-        </div>
+      <!-- --------------------------------------------------- the order -->
+      <section class="order" id="order" aria-labelledby="order-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="order-title">Build a pair order</h2>
+            <p>
+              Prices are live from Phoenix. The form sizes the second leg for you and shows what will happen
+              before you sign. Nothing is sent from this page.
+            </p>
+          </div>
 
-        <form class="slip" id="slip" novalidate autocomplete="off">
-          <p class="slip-alert" data-alert role="status" hidden></p>
+          <form class="order-grid" id="ticket" novalidate autocomplete="off">
+            <div class="order-form">
+              <p class="alert" data-alert role="status" hidden></p>
 
-          <fieldset class="copy copy-white" data-leg="A">
-            <legend class="copy-name">Leg A</legend>
-            <p class="copy-meta"><span>Top copy</span><span data-slot class="typed is-loading">Phoenix slot</span></p>
-            <div class="fields">
-              <label class="field field-market">
-                <span class="field-label">Market</span>
-                <select name="symbolA" class="typed" disabled><option>Loading markets</option></select>
-              </label>
-              <fieldset class="field field-side">
-                <legend class="field-label">Side</legend>
-                <div class="toggle">
-                  <label><input type="radio" name="sideA" value="bid" checked /><span>Long</span></label>
-                  <label><input type="radio" name="sideA" value="ask" /><span>Short</span></label>
+              <!-- Step 1 -->
+              <fieldset class="step">
+                <legend class="step-title"><span class="step-num" aria-hidden="true">1</span>Markets</legend>
+                <div class="pair">
+                  <p class="pair-link"><span>Both or neither</span></p>
+
+                  <div class="leg" data-leg="A">
+                    <div class="leg-head">
+                      <span class="leg-name">Leg A</span>
+                      <fieldset class="side-toggle">
+                        <legend class="sr-only">Leg A side</legend>
+                        <label><input type="radio" name="sideA" value="bid" checked /><span>Buy (long)</span></label>
+                        <label><input type="radio" name="sideA" value="ask" /><span>Sell (short)</span></label>
+                      </fieldset>
+                    </div>
+                    <label class="field">
+                      <span class="label">Market</span>
+                      <select name="symbolA" disabled><option>Loading markets</option></select>
+                    </label>
+                    <div class="market-row" data-quote="A">
+                      <dl>
+                        <div><dt>Bid</dt><dd class="is-loading" data-q="bid"></dd></div>
+                        <div><dt>Ask</dt><dd class="is-loading" data-q="ask"></dd></div>
+                        <div><dt>Mid</dt><dd class="is-loading" data-q="mid"></dd></div>
+                      </dl>
+                      <p class="live" data-live></p>
+                    </div>
+                  </div>
+
+                  <div class="leg" data-leg="B">
+                    <div class="leg-head">
+                      <span class="leg-name">Leg B</span>
+                      <span class="side-pill side-ask" data-side-b>Sell (short)</span>
+                      <span class="leg-hint">Always the opposite of leg A</span>
+                    </div>
+                    <label class="field">
+                      <span class="label">Market</span>
+                      <select name="symbolB" disabled><option>Loading markets</option></select>
+                    </label>
+                    <div class="market-row" data-quote="B">
+                      <dl>
+                        <div><dt>Bid</dt><dd class="is-loading" data-q="bid"></dd></div>
+                        <div><dt>Ask</dt><dd class="is-loading" data-q="ask"></dd></div>
+                        <div><dt>Mid</dt><dd class="is-loading" data-q="mid"></dd></div>
+                      </dl>
+                      <p class="live" data-live></p>
+                    </div>
+                  </div>
+                </div>
+                <p class="field-error" data-error="symbolB" role="alert"></p>
+                <details class="help">
+                  <summary>What are bid, ask and mid?</summary>
+                  <p>
+                    The bid is the best price someone will pay right now, the ask the best price someone will sell
+                    at. The mid is halfway between them. Buying fills near the ask, selling near the bid.
+                  </p>
+                </details>
+              </fieldset>
+
+              <!-- Step 2 -->
+              <fieldset class="step">
+                <legend class="step-title"><span class="step-num" aria-hidden="true">2</span>Size</legend>
+                <div class="size-grid">
+                  <label class="field">
+                    <span class="label">Leg A size</span>
+                    <span class="with-unit">
+                      <input name="sizeA" inputmode="decimal" value="10" spellcheck="false" aria-describedby="sizeA-error" />
+                      <span class="unit" data-unit="A">SOL</span>
+                    </span>
+                    <span class="field-error" id="sizeA-error" data-error="sizeA"></span>
+                  </label>
+                  <div class="field">
+                    <label class="label" for="ratio">Hedge ratio</label>
+                    <input id="ratio" name="ratio" inputmode="decimal" value="1" spellcheck="false" aria-describedby="ratio-help ratio-error" />
+                    <span class="helper" id="ratio-help">Dollars of leg B per $1 of leg A</span>
+                    <span class="field-error" id="ratio-error" data-error="ratio"></span>
+                    <details class="help">
+                      <summary>What's this?</summary>
+                      <p>
+                        The hedge ratio sets how big leg B is next to leg A, in dollars. At 1, both sides are worth
+                        the same, so a move that lifts or drops both markets roughly cancels out. At 0.5, leg B is
+                        half the dollar value of leg A.
+                      </p>
+                    </details>
+                  </div>
+                  <div class="field field-derived">
+                    <span class="label" id="sizeB-label">Leg B size, calculated</span>
+                    <span class="with-unit derived">
+                      <output name="sizeB" class="is-loading" aria-labelledby="sizeB-label" data-size-b></output>
+                      <span class="unit" data-unit="B">BTC</span>
+                    </span>
+                    <span class="helper" data-why-b></span>
+                  </div>
                 </div>
               </fieldset>
-              <label class="field field-size">
-                <span class="field-label">Size</span>
-                <span class="with-unit">
-                  <input name="sizeA" class="typed" inputmode="decimal" value="10" spellcheck="false" aria-describedby="sizeA-note" />
-                  <span class="unit typed" data-unit="A">SOL</span>
-                </span>
-              </label>
-            </div>
-            <dl class="quote" data-quote="A">
-              <div><dt>Bid</dt><dd class="typed is-loading" data-q="bid"></dd></div>
-              <div><dt>Mid</dt><dd class="typed is-loading" data-q="mid"></dd></div>
-              <div><dt>Ask</dt><dd class="typed is-loading" data-q="ask"></dd></div>
-              <div><dt>Est. average fill, all-in</dt><dd class="typed is-loading" data-q="avg"></dd></div>
-            </dl>
-            <p class="note" id="sizeA-note" data-note="A"></p>
 
-            <div class="terms">
-              <label class="field">
-                <span class="field-label">Hedge ratio</span>
-                <input name="ratio" class="typed" inputmode="decimal" value="1" spellcheck="false" aria-describedby="ratio-note" />
-                <span class="field-help" id="ratio-note">Leg B notional per $1 of leg A</span>
-              </label>
-              <label class="field">
-                <span class="field-label">Ratio tolerance</span>
-                <span class="with-unit">
-                  <input name="toleranceBps" class="typed" inputmode="numeric" value="100" spellcheck="false" />
-                  <span class="unit typed">bps</span>
-                </span>
-              </label>
-              <label class="field">
-                <span class="field-label">Slippage budget</span>
-                <span class="with-unit">
-                  <input name="slippageBps" class="typed" inputmode="numeric" value="30" spellcheck="false" />
-                  <span class="unit typed">bps</span>
-                </span>
-              </label>
-            </div>
-          </fieldset>
-
-          <div class="perforation"><div class="stamp-slot" data-stamp-slot></div></div>
-
-          <fieldset class="copy copy-canary" data-leg="B">
-            <legend class="copy-name">Leg B</legend>
-            <p class="copy-meta"><span>Carbon copy</span><span class="carbon typed" data-carbon aria-hidden="true"></span></p>
-            <div class="fields">
-              <label class="field field-market">
-                <span class="field-label">Market</span>
-                <select name="symbolB" class="typed" disabled><option>Loading markets</option></select>
-              </label>
-              <fieldset class="field field-side">
-                <legend class="field-label">Side</legend>
-                <div class="toggle">
-                  <label><input type="radio" name="sideB" value="bid" /><span>Long</span></label>
-                  <label><input type="radio" name="sideB" value="ask" checked /><span>Short</span></label>
+              <!-- Step 3 -->
+              <fieldset class="step">
+                <legend class="step-title"><span class="step-num" aria-hidden="true">3</span>Limits</legend>
+                <div class="limits">
+                  <fieldset class="preset" data-preset="slippage">
+                    <legend class="label">Max slippage</legend>
+                    <div class="chips">
+                      <label><input type="radio" name="slippagePreset" value="0.25" /><span>0.25%</span></label>
+                      <label><input type="radio" name="slippagePreset" value="0.5" checked /><span>0.5%</span></label>
+                      <label><input type="radio" name="slippagePreset" value="1" /><span>1%</span></label>
+                      <label><input type="radio" name="slippagePreset" value="custom" /><span>Custom</span></label>
+                    </div>
+                    <span class="with-unit custom" data-custom hidden>
+                      <input name="slippageCustom" inputmode="decimal" value="0.5" spellcheck="false" aria-label="Custom max slippage in percent" />
+                      <span class="unit">%</span>
+                    </span>
+                    <span class="secondary" data-bps="slippage"></span>
+                    <span class="field-error" data-error="slippageBps"></span>
+                    <details class="help">
+                      <summary>What's this?</summary>
+                      <p>
+                        Slippage is how much worse your fills are than the mid prices, Phoenix's taker fees included.
+                        If the two legs together would cost more than this, the trade is cancelled. A basis point
+                        (bps) is 0.01%, so 0.5% is 50 bps.
+                      </p>
+                    </details>
+                  </fieldset>
+                  <fieldset class="preset" data-preset="tolerance">
+                    <legend class="label">Ratio tolerance</legend>
+                    <div class="chips">
+                      <label><input type="radio" name="tolerancePreset" value="0.5" /><span>0.5%</span></label>
+                      <label><input type="radio" name="tolerancePreset" value="1" checked /><span>1%</span></label>
+                      <label><input type="radio" name="tolerancePreset" value="2" /><span>2%</span></label>
+                      <label><input type="radio" name="tolerancePreset" value="custom" /><span>Custom</span></label>
+                    </div>
+                    <span class="with-unit custom" data-custom hidden>
+                      <input name="toleranceCustom" inputmode="decimal" value="1" spellcheck="false" aria-label="Custom ratio tolerance in percent" />
+                      <span class="unit">%</span>
+                    </span>
+                    <span class="secondary" data-bps="tolerance"></span>
+                    <span class="field-error" data-error="toleranceBps"></span>
+                    <details class="help">
+                      <summary>What's this?</summary>
+                      <p>
+                        Fills never land exactly on your hedge ratio. The tolerance is how far the ratio you get may
+                        drift from it: 1% means 0.01 either way, so a ratio of 1 accepts 0.99 to 1.01. Outside that,
+                        the trade is cancelled.
+                      </p>
+                    </details>
+                  </fieldset>
                 </div>
               </fieldset>
-              <div class="field field-size">
-                <span class="field-label" id="sizeB-label">Size, from the ratio</span>
-                <span class="with-unit derived">
-                  <output name="sizeB" class="typed is-loading" aria-labelledby="sizeB-label" data-size-b></output>
-                  <span class="unit typed" data-unit="B">BTC</span>
-                </span>
+            </div>
+
+            <aside class="summary" aria-labelledby="summary-title">
+              <h3 id="summary-title">Order summary</h3>
+              <p class="sentence" data-sentence>Loading live prices from Phoenix.</p>
+              <dl class="key-numbers">
+                <div>
+                  <dt>Value of each side</dt>
+                  <dd><span class="num is-loading" data-out="value"></span></dd>
+                </div>
+                <div>
+                  <dt>Est. slippage, fees included</dt>
+                  <dd><span class="mark" data-mark="slip"></span><span class="num is-loading" data-out="slip"></span><span class="secondary" data-out="slip-limit"></span></dd>
+                </div>
+                <div>
+                  <dt>Hedge ratio you'd get</dt>
+                  <dd><span class="mark" data-mark="ratio"></span><span class="num is-loading" data-out="ratio"></span><span class="secondary" data-out="ratio-target"></span></dd>
+                </div>
+              </dl>
+              <ul class="problems" data-problems></ul>
+
+              <div class="action" data-action>
+                <button class="button button-primary button-wide" type="button" data-primary>Connect wallet</button>
+                <p class="action-note" data-action-note></p>
+                <a class="action-link" href="#results" data-results-link hidden>See test results</a>
+                <p class="connected" data-connected hidden></p>
+                <div class="sim-result" data-result role="status"></div>
               </div>
-            </div>
-            <dl class="quote" data-quote="B">
-              <div><dt>Bid</dt><dd class="typed is-loading" data-q="bid"></dd></div>
-              <div><dt>Mid</dt><dd class="typed is-loading" data-q="mid"></dd></div>
-              <div><dt>Ask</dt><dd class="typed is-loading" data-q="ask"></dd></div>
-              <div><dt>Est. average fill, all-in</dt><dd class="typed is-loading" data-q="avg"></dd></div>
-            </dl>
-            <p class="note" data-note="B"></p>
 
-            <dl class="outcome">
-              <div><dt>Executed ratio, estimated</dt><dd class="typed is-loading" data-out="ratio"></dd></div>
-              <div><dt>Combined slippage, estimated</dt><dd class="typed is-loading" data-out="slip"></dd></div>
-            </dl>
-            <ul class="problems" data-problems aria-live="polite"></ul>
+              <details class="tech" data-tech>
+                <summary>Technical details</summary>
+                <p class="helper" data-ix-summary>Waiting for a valid order.</p>
+                <p class="helper" data-cu-help></p>
+                <pre><code data-ix-hex></code></pre>
+              </details>
+            </aside>
+          </form>
+        </div>
 
-            <div class="signer" data-signer>
-              <p class="field-label" id="signer-label">Signer</p>
-              <ul class="wallets" data-wallets aria-labelledby="signer-label"></ul>
-            </div>
-
-            <div class="action" data-action></div>
-            <details class="ix-preview" data-ix hidden>
-              <summary data-ix-summary>Instruction preview</summary>
-              <pre><code data-ix-hex></code></pre>
-            </details>
-          </fieldset>
-        </form>
-
-        <div class="sticky-bar" data-sticky>
-          <p data-sticky-text>Checking deployment</p>
-          <a class="button button-paper" href="#proof" data-sticky-proof>See the proof</a>
-          <button class="button button-paper button-primary" type="button" data-sticky-sign hidden>Sign both legs</button>
+        <div class="mobile-bar" data-bar>
+          <p data-bar-text>Loading live prices</p>
+          <button class="button button-primary" type="button" data-bar-button>Connect wallet</button>
         </div>
       </section>
 
-      <section class="proof" id="proof" aria-labelledby="proof-title">
-        <div class="column">
-          <h2 id="proof-title">The proof</h2>
-          <p>
-            Each stub is one run against the real Phoenix mainnet program inside a local validator. The test
-            suite writes what each run did to a JSON file, and this board draws it as it came out.
+      <!-- ------------------------------------------------ test results -->
+      <section class="results" id="results" aria-labelledby="results-title">
+        <div class="wrap">
+          <h2 id="results-title">What happens in each case</h2>
+          <p class="lede">
+            Each row is a real run of the actual Phoenix mainnet program inside a local test validator. Open a row
+            to see positions before and after, the work it took and the program's own log.
           </p>
+          <div class="results-list" data-results aria-busy="true">
+            <p class="loading-line">Loading the recorded runs.</p>
+          </div>
+          <div data-provenance></div>
         </div>
-        <div class="stubs" data-proof-list aria-busy="true">
-          <p class="proof-loading">Loading the recorded runs.</p>
-        </div>
-        <div class="column" data-provenance></div>
       </section>
 
-      <section class="column why" id="why" aria-labelledby="why-title">
-        <h2 id="why-title">Why it has to be one instruction</h2>
-        <div data-why><p class="proof-loading">Loading the recorded runs.</p></div>
-      </section>
-
-      <section class="column faq" id="faq" aria-labelledby="faq-title">
-        <h2 id="faq-title">Questions</h2>
-        <details>
-          <summary>Is it custodial?</summary>
-          <p>
-            No. The program never holds funds. It has no vault, no PDA and no state account of its own. You sign
-            the trade, and Phoenix checks that your signature owns the trader account it touches.
-          </p>
-        </details>
-        <details>
-          <summary>Which venue does it trade on?</summary>
-          <p>
-            Phoenix perpetuals. RatioFill calls Phoenix's market-order instruction through the CPI helpers in the
-            Phoenix Rise SDK, and only the pinned Phoenix program id is accepted.
-          </p>
-        </details>
-        <details>
-          <summary>What if leg B fails?</summary>
-          <p>
-            The whole transaction reverts, leg A included. The <a href="#proof-leg_b_unfillable">leg B unfillable</a>
-            run on the proof board shows it against the real Phoenix program.
-          </p>
-        </details>
-        <details>
-          <summary>What are the fees?</summary>
-          <p data-fees>
-            Phoenix's taker fee on each leg, plus the Solana network fee. RatioFill takes nothing.
-          </p>
-        </details>
-        <details>
-          <summary>Is it audited?</summary>
-          <p>
-            No. This is a hackathon build. What exists is a test suite that runs against the Phoenix program
-            deployed on mainnet, loaded into LiteSVM:
-          </p>
-          <ul class="tests">
-            <li><code>atomic_fill_opens_both_legs</code></li>
-            <li><code>leg_b_unfillable_reverts_leg_a</code></li>
-            <li><code>leg_b_larger_than_book_reverts_leg_a</code></li>
-            <li><code>ratio_out_of_tolerance_reverts</code></li>
-            <li><code>slippage_over_budget_reverts</code></li>
-            <li><code>expired_slot_reverts</code></li>
-            <li><code>missing_signer_rejected</code></li>
-            <li><code>same_market_rejected</code></li>
-            <li><code>wrong_phoenix_program_rejected</code></li>
-            <li><code>naive_two_tx_leaves_naked_leg</code></li>
-          </ul>
-          <p>Plus Rust unit tests for the invariant math, the encoding golden vector, and TypeScript tests for the client.</p>
-        </details>
+      <!-- --------------------------------------------------------- faq -->
+      <section class="faq" id="faq" aria-labelledby="faq-title">
+        <div class="wrap wrap-narrow">
+          <h2 id="faq-title">Questions</h2>
+          <details>
+            <summary>Is it custodial?</summary>
+            <p>
+              No. The program never holds funds. It has no vault, no PDA and no state account of its own. You sign
+              the trade, and Phoenix checks that your signature owns the trader account it touches.
+            </p>
+          </details>
+          <details>
+            <summary>Which venue does it trade on?</summary>
+            <p>
+              Phoenix perpetuals. RatioFill calls Phoenix's market-order instruction through the CPI helpers in the
+              Phoenix Rise SDK, and only the pinned Phoenix program id is accepted.
+            </p>
+          </details>
+          <details>
+            <summary>What if leg B fails?</summary>
+            <p>
+              The whole transaction is cancelled, leg A included. The
+              <a href="#result-leg_b_unfillable">"Leg B can't fill"</a> test result shows it against the real Phoenix
+              program.
+            </p>
+          </details>
+          <details>
+            <summary>What are the fees?</summary>
+            <p data-fees>Phoenix's taker fee on each leg, plus the Solana network fee. RatioFill takes nothing.</p>
+          </details>
+          <details>
+            <summary>Is it audited?</summary>
+            <p>
+              No. This is a hackathon build. What exists is a test suite that runs against the Phoenix program
+              deployed on mainnet, loaded into LiteSVM, a local Solana test validator:
+            </p>
+            <ul class="tests">
+              <li><code>atomic_fill_opens_both_legs</code></li>
+              <li><code>leg_b_unfillable_reverts_leg_a</code></li>
+              <li><code>leg_b_larger_than_book_reverts_leg_a</code></li>
+              <li><code>ratio_out_of_tolerance_reverts</code></li>
+              <li><code>slippage_over_budget_reverts</code></li>
+              <li><code>expired_slot_reverts</code></li>
+              <li><code>missing_signer_rejected</code></li>
+              <li><code>same_market_rejected</code></li>
+              <li><code>wrong_phoenix_program_rejected</code></li>
+              <li><code>naive_two_tx_leaves_naked_leg</code></li>
+            </ul>
+            <p>Plus Rust unit tests for the invariant math, the encoding golden vector, and TypeScript tests for the client.</p>
+          </details>
+        </div>
       </section>
     </main>
 
     <footer class="footer">
-      <div class="column">
+      <div class="wrap wrap-narrow">
         <p class="wordmark">RatioFill</p>
         <p>
           Source on <a data-github href="https://github.com/">GitHub</a>, MIT license. Built on the
@@ -299,6 +409,18 @@
         </p>
       </div>
     </footer>
+
+    <dialog class="wallet-dialog" id="wallet-dialog" closedby="any" aria-labelledby="wallet-title">
+      <h2 id="wallet-title">Connect a wallet</h2>
+      <p class="helper">
+        The page reads your address to build the order. It never asks your wallet to sign or send anything.
+      </p>
+      <ul class="wallet-list" data-wallets></ul>
+      <p class="helper" data-wallet-error role="alert"></p>
+      <form method="dialog">
+        <button class="button button-quiet" value="close" autofocus>Close</button>
+      </form>
+    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

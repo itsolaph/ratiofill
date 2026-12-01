@@ -53,6 +53,9 @@ export type TicketView =
       legB: LegView;
       expectedRatioBps?: bigint;
       expectedSlippageBps?: bigint;
+      /** Whether each estimate sits inside its limit; undefined without a full fill. */
+      ratioWithin?: boolean;
+      slippageWithin?: boolean;
       /** Directed reasons the transaction would revert against this book. */
       problems: string[];
     };
@@ -157,15 +160,15 @@ const problemText = (quote: PairFillQuote, legA: LegView, legB: LegView): string
   for (const [label, view] of [["A", legA], ["B", legB]] as const) {
     if (!view.fillsCompletely) {
       problems.push(
-        `Leg ${label}: the ${view.symbol} book fills ${view.filledUnits} of ${view.units} ${view.symbol} inside the slippage limit. Shrink the size or raise the budget.`
+        `Leg ${label}: the ${view.symbol} book fills ${view.filledUnits} of ${view.units} ${view.symbol} inside the slippage limit. Shrink the size or raise the limit.`
       );
     }
   }
   for (const problem of quote.problems) {
     if (problem.includes("ratio")) {
-      problems.push("The executed ratio would land outside your tolerance. Widen the tolerance or adjust the ratio.");
+      problems.push("The hedge ratio would land outside your tolerance. Widen the tolerance or change the ratio.");
     } else if (problem.includes("slippage")) {
-      problems.push("Combined slippage would exceed your budget. Raise the budget or trade smaller.");
+      problems.push("Slippage would go over your limit. Raise the limit or trade smaller.");
     }
   }
   return problems;
@@ -206,6 +209,7 @@ export const ticketView = (
   }
   const legA = legView(quote.legA, a.book);
   const legB = legView(quote.legB, b.book);
+  const full = quote.expectedRatioBps !== undefined;
   return {
     kind: "quote",
     request: parsed.request,
@@ -214,6 +218,69 @@ export const ticketView = (
     legB,
     expectedRatioBps: quote.expectedRatioBps,
     expectedSlippageBps: quote.expectedSlippageBps,
+    ratioWithin: full ? !quote.problems.some((p) => p.includes("ratio")) : undefined,
+    slippageWithin: full ? !quote.problems.some((p) => p.includes("slippage")) : undefined,
     problems: problemText(quote, legA, legB),
   };
+};
+
+// ------------------------------------------------------------ the form
+
+/** What the page's form holds. Leg B's side is never asked: it is A's opposite. */
+export interface TicketForm {
+  symbolA: string;
+  sideA: Side;
+  sizeA: string;
+  symbolB: string;
+  ratio: string;
+  /** Percent strings as typed or picked, e.g. "0.5". */
+  tolerancePct: string;
+  slippagePct: string;
+}
+
+export const oppositeSide = (side: Side): Side => (side === "bid" ? "ask" : "bid");
+
+/**
+ * A percentage with at most two decimals as whole bps ("0.5" -> "50"), or
+ * undefined. String math only: 0.29 * 100 is not 29 in floating point.
+ */
+export const percentToBps = (text: string): string | undefined => {
+  const match = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(text.trim());
+  if (!match) return undefined;
+  const value = BigInt(match[1]) * 100n + BigInt((match[2] ?? "").padEnd(2, "0"));
+  return value <= MAX_BPS ? value.toString() : undefined;
+};
+
+/** The form's view: percent limits become bps, leg B takes the opposite side. */
+export const formView = (form: TicketForm, books: { a?: MarketBook; b?: MarketBook }): TicketView => {
+  if (!books.a || !books.b) return { kind: "waiting" };
+  const slippageBps = percentToBps(form.slippagePct);
+  if (slippageBps === undefined) {
+    return {
+      kind: "invalid",
+      field: "slippageBps",
+      message: "Enter the slippage limit as a percentage from 0 to 100 with up to 2 decimals, for example 0.5.",
+    };
+  }
+  const toleranceBps = percentToBps(form.tolerancePct);
+  if (toleranceBps === undefined) {
+    return {
+      kind: "invalid",
+      field: "toleranceBps",
+      message: "Enter the ratio tolerance as a percentage from 0 to 100 with up to 2 decimals, for example 1.",
+    };
+  }
+  return ticketView(
+    {
+      symbolA: form.symbolA,
+      sideA: form.sideA,
+      sizeA: form.sizeA,
+      symbolB: form.symbolB,
+      sideB: oppositeSide(form.sideA),
+      ratio: form.ratio,
+      toleranceBps,
+      slippageBps,
+    },
+    books
+  );
 };

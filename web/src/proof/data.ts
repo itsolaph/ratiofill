@@ -3,6 +3,7 @@
 // page shows. Derivations are unit conversions only; every input is a value
 // the LiteSVM run recorded.
 
+import type { Outcome } from "../badge.ts";
 import { lotsToUnits } from "../format.ts";
 
 export type Positions = Record<string, number>;
@@ -99,13 +100,25 @@ export interface ProofDocument {
   scenarios: ProofScenario[];
 }
 
-/** How a scenario is drawn: one stamp across both copies, or a torn slip. */
-export type StubKind = "filled" | "void" | "torn";
-
-export const stubKind = (scenario: ProofScenario): StubKind => {
-  if (scenario.transactions.length > 1) return "torn";
-  return scenario.transactions[0]?.success ? "filled" : "void";
+/**
+ * What the run left behind: every transaction landed (filled), positions
+ * are exactly as before (cancelled), or something landed and something
+ * failed (exposed). Read from the recorded positions, not from the name.
+ */
+export const outcomeOf = (scenario: ProofScenario): Outcome => {
+  if (scenario.transactions.every((tx) => tx.success)) return "filled";
+  return positionsChanged(scenario) ? "exposed" : "cancelled";
 };
+
+export const positionsChanged = (scenario: ProofScenario): boolean =>
+  Object.keys({ ...scenario.positionsBefore, ...scenario.positionsAfter }).some(
+    (market) => (scenario.positionsAfter[market] ?? 0) !== (scenario.positionsBefore[market] ?? 0)
+  );
+
+/** Legs whose fills were kept, in order ("A", "B"). */
+export const keptLegs = (scenario: ProofScenario): string[] => [
+  ...new Set(scenario.transactions.flatMap((tx) => tx.phoenixFills.filter((f) => f.persisted).map((f) => f.leg))),
+];
 
 export const units = (doc: ProofDocument, market: string, lots: number): string =>
   lotsToUnits(BigInt(lots), doc.markets[market].baseLotDecimals);

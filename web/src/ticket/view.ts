@@ -1,6 +1,7 @@
-// Wires the pair ticket: markets and books from Phoenix, the model, the
-// deployment check, wallets and the instruction the client builds. Polled
-// values only ever change text nodes, so inputs keep focus and value.
+// Wires the pair order form: markets and books from Phoenix, the model, the
+// summary sentence, the one primary button, the wallet dialog and the
+// instruction the client builds. Polled values only ever change text nodes,
+// so inputs keep focus and value.
 
 import { PHOENIX_LOG_AUTHORITY_ADDRESS, PHOENIX_PROGRAM_ADDRESS } from "@ellipsis-labs/rise";
 import { address } from "@solana/kit";
@@ -18,19 +19,18 @@ import { toInstructionParams } from "@client/plan.ts";
 import { connectRpc, currentSlot, simulate, type Rpc } from "@client/rpc.ts";
 import type { Side } from "@client/math.ts";
 
+import { icon, outcomeBadge } from "../badge.ts";
 import { POLL_MS, RETRY_MS, RPC_URL } from "../config.ts";
 import { checkDeployment, type DeployState } from "../deploy.ts";
 import { h, setText } from "../dom.ts";
-import { bps, bpsAsRatio, feeSentence, integer, usd } from "../format.ts";
+import { feeSentence, integer, percent, ratioBand, ratioText, usd, usdShort } from "../format.ts";
 import { fetchBook, fetchExchangeKeys, fetchMarkets, type ExchangeKeys, type LiveBook, type LiveMarket } from "../phoenix-api.ts";
-import { createStamp, landStamp } from "../stamp.ts";
 import { connectWallet, watchWallets, type WalletChoice } from "../wallets.ts";
-import { ticketView, type LegView, type TicketField, type TicketState, type TicketView } from "./model.ts";
+import { primaryAction } from "./action.ts";
+import { formView, oppositeSide, percentToBps, type TicketField, type TicketForm, type TicketView } from "./model.ts";
+import { legBReason, orderSummary } from "./summary.ts";
 
 const API_DOWN = "Phoenix API didn't answer. Retrying in 5 s.";
-const NOT_DEPLOYED =
-  "Program not deployed on mainnet yet. The run below is from the real Phoenix program in a local validator.";
-const RPC_DOWN = "Couldn't reach the Solana RPC to check whether RatioFill is deployed. Retrying in 5 s.";
 
 const randomClientOrderId = (): bigint => {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -39,18 +39,25 @@ const randomClientOrderId = (): bigint => {
 
 const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
-export const mountTicket = (form: HTMLFormElement): void => {
+const sideWords = (side: Side) => (side === "bid" ? "Buy (long)" : "Sell (short)");
+
+interface TimedBook {
+  book: LiveBook;
+  at: number;
+}
+
+export const mountTicket = (form: HTMLFormElement, dialog: HTMLDialogElement): void => {
   const $ = <T extends Element = HTMLElement>(selector: string) => form.querySelector<T>(selector);
-  const root = form.closest("section") ?? document.body;
+  const section = form.closest("section") ?? document.body;
   const select = (name: string) => form.elements.namedItem(name) as HTMLSelectElement;
   const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-  const radio = (name: string) => (form.elements.namedItem(name) as RadioNodeList).value as Side;
+  const radio = (name: string) => (form.elements.namedItem(name) as RadioNodeList).value;
 
   const rpc: Rpc = connectRpc(RPC_URL);
   const clientOrderId = randomClientOrderId();
   let markets = new Map<string, LiveMarket>();
   let keys: ExchangeKeys | undefined;
-  const books: { a?: LiveBook; b?: LiveBook } = {};
+  const books: { a?: TimedBook; b?: TimedBook } = {};
   let bookGeneration = 0;
   let pollTimer: number | undefined;
   let deploy: DeployState = "checking";
@@ -59,15 +66,19 @@ export const mountTicket = (form: HTMLFormElement): void => {
   let view: TicketView = { kind: "waiting" };
   let busy = false;
 
-  const state = (): TicketState => ({
+  const limitPct = (kind: "slippage" | "tolerance") => {
+    const preset = radio(`${kind}Preset`);
+    return preset === "custom" ? input(`${kind}Custom`).value : preset;
+  };
+
+  const state = (): TicketForm => ({
     symbolA: select("symbolA").value,
-    sideA: radio("sideA"),
+    sideA: radio("sideA") as Side,
     sizeA: input("sizeA").value,
     symbolB: select("symbolB").value,
-    sideB: radio("sideB"),
     ratio: input("ratio").value,
-    toleranceBps: input("toleranceBps").value,
-    slippageBps: input("slippageBps").value,
+    tolerancePct: limitPct("tolerance"),
+    slippagePct: limitPct("slippage"),
   });
 
   // ------------------------------------------------------------- alerts
@@ -121,8 +132,9 @@ export const mountTicket = (form: HTMLFormElement): void => {
     try {
       const [a, b] = await Promise.all([fetchBook(symbolA), fetchBook(symbolB)]);
       if (generation !== bookGeneration) return;
-      books.a = a;
-      books.b = b;
+      const at = Date.now();
+      books.a = { book: a, at };
+      books.b = { book: b, at };
       showAlert();
       render();
       schedule(POLL_MS);
@@ -138,41 +150,59 @@ export const mountTicket = (form: HTMLFormElement): void => {
     else void poll();
   });
 
+  // "Live from Phoenix, updated 4 s ago", from the last successful fetch.
+  const renderAges = () => {
+    for (const [leg, timed] of [["A", books.a], ["B", books.b]] as const) {
+      const el = $(`[data-quote="${leg}"] [data-live]`);
+      if (!timed) {
+        setText(el, "Loading live prices from Phoenix", false);
+        continue;
+      }
+      const seconds = Math.max(0, Math.round((Date.now() - timed.at) / 1000));
+      setText(el, `Live from Phoenix, updated ${seconds} s ago`, false);
+    }
+  };
+  window.setInterval(renderAges, 1000);
+
   // ------------------------------------------------------------- render
 
-  const legOut = (leg: "A" | "B", data?: LegView) => {
+  const quoteOut = (leg: "A" | "B", timed?: TimedBook) => {
+    if (!timed) return;
     const scope = $(`[data-quote="${leg}"]`)!;
     const cell = (key: string) => scope.querySelector(`[data-q="${key}"]`);
-    if (!data) return;
-    setText(cell("bid"), data.bestBidUsd !== undefined ? usd(data.bestBidUsd) : "None");
-    setText(cell("mid"), usd(data.midUsd));
-    setText(cell("ask"), data.bestAskUsd !== undefined ? usd(data.bestAskUsd) : "None");
-    setText(
-      cell("avg"),
-      data.estAvgUsd === undefined ? "No fill" : data.fillsCompletely ? usd(data.estAvgUsd) : `Partial, ${usd(data.estAvgUsd)}`
-    );
-  };
-
-  /** Top of book straight from the poll, for when there is no quote. */
-  const bookOut = (leg: "A" | "B", book?: LiveBook) => {
-    if (!book) return;
-    const scope = $(`[data-quote="${leg}"]`)!;
-    const cell = (key: string) => scope.querySelector(`[data-q="${key}"]`);
-    const bid = book.bids[0]?.[0];
-    const ask = book.asks[0]?.[0];
+    const bid = timed.book.bids[0]?.[0];
+    const ask = timed.book.asks[0]?.[0];
     setText(cell("bid"), bid !== undefined ? usd(bid) : "None");
     setText(cell("ask"), ask !== undefined ? usd(ask) : "None");
     setText(cell("mid"), bid !== undefined && ask !== undefined ? usd((bid + ask) / 2) : "None");
-    setText(cell("avg"), "?");
   };
 
-  const markInvalid =(field?: TicketField, message?: string) => {
-    for (const name of ["sizeA", "ratio", "toleranceBps", "slippageBps"] as const) {
-      input(name).toggleAttribute("aria-invalid", name === field);
+  const FIELD_INPUTS: Record<TicketField, () => Element | null> = {
+    sizeA: () => input("sizeA"),
+    ratio: () => input("ratio"),
+    slippageBps: () => input("slippageCustom"),
+    toleranceBps: () => input("toleranceCustom"),
+    symbolB: () => select("symbolB"),
+  };
+
+  const markInvalid = (field?: TicketField, message?: string) => {
+    for (const [name, el] of Object.entries(FIELD_INPUTS)) {
+      el()?.toggleAttribute("aria-invalid", name === field);
+      setText($(`[data-error="${name}"]`), name === field ? message ?? "" : "", false);
     }
-    select("symbolB").toggleAttribute("aria-invalid", field === "symbolB");
-    setText($('[data-note="A"]'), field && field !== "symbolB" ? message ?? "" : "", false);
-    setText($('[data-note="B"]'), field === "symbolB" ? message ?? "" : "", false);
+  };
+
+  /** A ✓ or ⚠ mark with its word, redrawn only when the state changes. */
+  const setMark = (el: HTMLElement | null, ok?: boolean) => {
+    if (!el) return;
+    const key = ok === undefined ? "" : ok ? "ok" : "warn";
+    if (el.dataset.state === key) return;
+    el.dataset.state = key;
+    el.replaceChildren(
+      ...(ok === undefined
+        ? []
+        : [icon(ok ? "ok" : "warn"), h("span", { class: "sr-only" }, ok ? "Within your limit: " : "Over your limit: ")])
+    );
   };
 
   const renderProblems = (problems: string[]) => {
@@ -180,38 +210,80 @@ export const mountTicket = (form: HTMLFormElement): void => {
     const text = problems.join("\n");
     if (list.dataset.text === text) return;
     list.dataset.text = text;
-    list.replaceChildren(...problems.map((problem) => h("li", {}, problem)));
+    list.replaceChildren(...problems.map((problem) => h("li", {}, icon("warn"), h("span", {}, problem))));
+  };
+
+  const renderLimits = (s: TicketForm) => {
+    for (const kind of ["slippage", "tolerance"] as const) {
+      const fieldset = $(`[data-preset="${kind}"]`)!;
+      const custom = radio(`${kind}Preset`) === "custom";
+      fieldset.querySelector<HTMLElement>("[data-custom]")!.hidden = !custom;
+      const value = percentToBps(kind === "slippage" ? s.slippagePct : s.tolerancePct);
+      setText(fieldset.querySelector("[data-bps]"), value !== undefined ? `= ${integer(BigInt(value))} basis points` : "", false);
+    }
   };
 
   const render = () => {
     const s = state();
-    view = ticketView(s, {
-      a: books.a && markets.get(s.symbolA) ? { market: markets.get(s.symbolA)!.info, book: books.a } : undefined,
-      b: books.b && markets.get(s.symbolB) ? { market: markets.get(s.symbolB)!.info, book: books.b } : undefined,
+    const sideB = oppositeSide(s.sideA);
+    const a = books.a && markets.get(s.symbolA);
+    const b = books.b && markets.get(s.symbolB);
+    view = formView(s, {
+      a: a && books.a ? { market: a.info, book: books.a.book } : undefined,
+      b: b && books.b ? { market: b.info, book: books.b.book } : undefined,
     });
+
+    // Leg B's side follows leg A's.
+    const pill = $("[data-side-b]")!;
+    setText(pill, sideWords(sideB), false);
+    pill.classList.toggle("side-bid", sideB === "bid");
+    pill.classList.toggle("side-ask", sideB === "ask");
     setText($('[data-unit="A"]'), s.symbolA, false);
     setText($('[data-unit="B"]'), s.symbolB, false);
-    setText($("[data-carbon]"), `Ratio ${s.ratio.trim() || "?"}, within ${s.toleranceBps.trim() || "?"} bps, slippage up to ${s.slippageBps.trim() || "?"} bps`, false);
-    if (books.a) setText($("[data-slot]"), `Phoenix slot ${integer(books.a.slot)}`);
+    renderLimits(s);
+    quoteOut("A", books.a);
+    quoteOut("B", books.b);
+    renderAges();
+
+    const summary = orderSummary(view);
+    setText($("[data-sentence]"), summary.sentence, false);
+    setText(section.querySelector("[data-bar-text]"), summary.short, false);
 
     if (view.kind === "quote") {
       markInvalid();
-      legOut("A", view.legA);
-      legOut("B", view.legB);
-      setText($("[data-size-b]"), view.legB.units);
-      setText($('[data-out="ratio"]'), view.expectedRatioBps !== undefined ? bpsAsRatio(view.expectedRatioBps) : "Needs a full fill");
-      setText($('[data-out="slip"]'), view.expectedSlippageBps !== undefined ? bps(view.expectedSlippageBps) : "Needs a full fill");
+      const { legA, legB } = view;
+      setText($("[data-size-b]"), legB.units);
+      setText($("[data-why-b]"), legBReason(view), false);
+      setText(
+        $('[data-out="value"]'),
+        legA.estNotionalUsd !== undefined && legB.estNotionalUsd !== undefined
+          ? `${usdShort(legA.estNotionalUsd)} and ${usdShort(legB.estNotionalUsd)}`
+          : "Book too thin to fill"
+      );
+      setText($('[data-out="slip"]'), view.expectedSlippageBps !== undefined ? percent(view.expectedSlippageBps) : "Needs a full fill");
+      setText($('[data-out="slip-limit"]'), `limit ${percent(view.request.maxSlippageBps)}`, false);
+      setText($('[data-out="ratio"]'), view.expectedRatioBps !== undefined ? ratioText(view.expectedRatioBps) : "Needs a full fill");
+      setText(
+        $('[data-out="ratio-target"]'),
+        `target ${ratioText(view.request.targetRatioBps)}, allowed ${ratioBand(view.request.targetRatioBps, view.request.ratioToleranceBps)}`,
+        false
+      );
+      setMark($('[data-mark="slip"]'), view.slippageWithin);
+      setMark($('[data-mark="ratio"]'), view.ratioWithin);
       renderProblems(view.problems);
-    } else if (view.kind === "invalid") {
-      markInvalid(view.field, view.message);
-      bookOut("A", books.a);
-      bookOut("B", books.b);
-      setText($("[data-size-b]"), "?");
-      setText($('[data-out="ratio"]'), "?");
-      setText($('[data-out="slip"]'), "?");
+    } else {
+      markInvalid(view.kind === "invalid" ? view.field : undefined, view.kind === "invalid" ? view.message : undefined);
+      setText($("[data-size-b]"), view.kind === "invalid" ? "?" : "");
+      setText($("[data-why-b]"), "", false);
+      for (const key of ["value", "slip", "ratio"]) setText($(`[data-out="${key}"]`), view.kind === "invalid" ? "?" : "");
+      setText($('[data-out="slip-limit"]'), "", false);
+      setText($('[data-out="ratio-target"]'), "", false);
+      setMark($('[data-mark="slip"]'));
+      setMark($('[data-mark="ratio"]'));
       renderProblems([]);
     }
     renderPreview();
+    renderAction();
   };
 
   // ------------------------------------------------- instruction preview
@@ -250,79 +322,65 @@ export const mountTicket = (form: HTMLFormElement): void => {
     return { params, data: encodeExecutePairFill(params), instruction };
   };
 
+  setText(
+    $("[data-cu-help]"),
+    `Compute units (CU) are Solana's measure of the work a transaction does. This order asks for up to ${integer(PAIR_FILL_COMPUTE_UNIT_LIMIT)} CU; one transaction can use at most 1.4 million.`,
+    false
+  );
+
   const renderPreview = () => {
-    const details = $<HTMLDetailsElement>("[data-ix]")!;
     if (view.kind !== "quote" || !books.a || !keys) {
-      details.hidden = true;
+      setText($("[data-ix-summary]"), "The instruction appears here once the order is valid.", false);
+      setText($("[data-ix-hex]"), "", false);
       return;
     }
-    const built = buildInstruction(BigInt(books.a.slot) + DEFAULT_VALID_SLOTS);
+    const built = buildInstruction(BigInt(books.a.book.slot) + DEFAULT_VALID_SLOTS);
     if (!built) return;
-    details.hidden = false;
     const accounts = built.instruction ? `, ${built.instruction.accounts?.length ?? 0} accounts` : "";
     setText(
       $("[data-ix-summary]"),
-      `execute_pair_fill as built by the client: ${built.data.length} bytes${accounts}, valid through slot ${integer(built.params.lastValidSlot)}`,
+      `The execute_pair_fill instruction the client built from the live books: ${built.data.length} bytes${accounts}, valid through Solana slot ${integer(built.params.lastValidSlot)}.`,
       false
     );
     setText($("[data-ix-hex]"), hex(built.data), false);
   };
 
-  // --------------------------------------------------- action and stamp
+  // ------------------------------------------------------ primary action
 
-  const stampSlot = $("[data-stamp-slot]")!;
-  const clearStamp = () => stampSlot.replaceChildren();
+  const primary = $<HTMLButtonElement>("[data-primary]")!;
+  const barButton = section.querySelector<HTMLButtonElement>("[data-bar-button]")!;
+  const note = $("[data-action-note]")!;
+  const resultsLink = $("[data-results-link]")!;
+  const connected = $("[data-connected]")!;
+  const result = $("[data-result]")!;
 
-  const sticky = root.querySelector<HTMLElement>("[data-sticky]")!;
-  const stickyText = sticky.querySelector<HTMLElement>("[data-sticky-text]")!;
-  const stickyProof = sticky.querySelector<HTMLElement>("[data-sticky-proof]")!;
-  const stickySign = sticky.querySelector<HTMLButtonElement>("[data-sticky-sign]")!;
-
-  // The action nodes persist across renders so keyboard focus stays on the
-  // sign button while a simulation runs; busy is aria-disabled, not
-  // disabled, because disabling a focused button drops focus to <body>.
-  const action = $("[data-action]")!;
-  const actionState = h("p", { class: "action-state", role: "status" });
-  const signButton = h("button", { class: "button button-ink button-sign button-primary", type: "button", "data-sign": "" }, "Sign both legs");
-  signButton.addEventListener("click", () => void signBothLegs());
-  const proofLink = h("a", { class: "button button-ink", href: "#proof" }, "See the proof");
-  let shownDeploy: DeployState | undefined;
-
-  const renderAction = (result?: string) => {
-    if (shownDeploy !== deploy) {
-      shownDeploy = deploy;
-      action.replaceChildren(
-        ...(deploy === "deployed" ? [signButton, actionState] : deploy === "checking" ? [actionState] : [actionState, proofLink])
-      );
+  // Buttons persist across renders and use aria-disabled, so focus never
+  // drops to <body> when the state changes under the pointer or keyboard.
+  const renderAction = () => {
+    const action = primaryAction({ walletConnected: Boolean(signer), deploy, view, busy });
+    for (const button of [primary, barButton]) {
+      setText(button, action.label, false);
+      button.toggleAttribute("aria-disabled", action.disabled);
+      button.dataset.kind = action.kind;
     }
-    setText(signButton, busy ? "Simulating" : "Sign both legs", false);
-    signButton.toggleAttribute("aria-disabled", busy);
-    setText(
-      actionState,
-      deploy === "deployed"
-        ? result ?? "Runs simulateTransaction with your wallet as signer. Nothing is sent."
-        : deploy === "not-deployed"
-          ? NOT_DEPLOYED
-          : deploy === "rpc-error"
-            ? RPC_DOWN
-            : "Checking whether RatioFill is deployed on mainnet.",
-      false
-    );
-    stickySign.hidden = deploy !== "deployed";
-    stickyProof.hidden = deploy === "deployed";
-    stickySign.toggleAttribute("aria-disabled", busy);
-    setText(
-      stickyText,
-      deploy === "deployed"
-        ? "Both legs, one signature"
-        : deploy === "not-deployed"
-          ? "Not deployed on mainnet yet"
-          : deploy === "rpc-error"
-            ? "RPC unreachable, retrying"
-            : "Checking deployment",
-      false
-    );
+    setText(note, action.note ?? "", false);
+    resultsLink.hidden = !action.resultsLink;
+    connected.hidden = !signer;
+    if (signer) setText(connected, `Connected: ${signer.name}, ${signer.address.slice(0, 4)}…${signer.address.slice(-4)}`, false);
   };
+
+  const onPrimary = () => {
+    const action = primaryAction({ walletConnected: Boolean(signer), deploy, view, busy });
+    if (action.disabled) return;
+    if (action.kind === "connect") {
+      renderWallets();
+      dialog.showModal();
+      return;
+    }
+    if (action.kind === "ready") void reviewAndSign();
+  };
+  primary.addEventListener("click", onPrimary);
+  barButton.addEventListener("click", onPrimary);
 
   const runDeploymentCheck = async () => {
     deploy = await checkDeployment(rpc);
@@ -330,68 +388,74 @@ export const mountTicket = (form: HTMLFormElement): void => {
     if (deploy === "rpc-error") window.setTimeout(runDeploymentCheck, RETRY_MS);
   };
 
-  const signBothLegs = async () => {
-    if (deploy !== "deployed" || busy) return;
-    if (!signer) {
-      renderAction("Connect a wallet under Signer first. The page only reads its address.");
-      $<HTMLElement>("[data-wallets] button, [data-wallets] a")?.focus();
-      return;
-    }
-    if (view.kind !== "quote") {
-      renderAction("Fix the ticket first: see the note above.");
-      return;
-    }
+  const reviewAndSign = async () => {
+    if (!signer || busy) return;
     busy = true;
+    result.replaceChildren();
     renderAction();
     try {
       const built = buildInstruction((await currentSlot(rpc)) + DEFAULT_VALID_SLOTS);
-      if (!built?.instruction) throw new Error("the ticket changed while building");
-      const result = await simulate(rpc, address(signer.address), [
+      if (!built?.instruction) throw new Error("the order changed while building");
+      const sim = await simulate(rpc, address(signer.address), [
         setComputeUnitLimitInstruction(PAIR_FILL_COMPUTE_UNIT_LIMIT),
         built.instruction,
       ]);
-      const units = result.unitsConsumed !== undefined ? `${integer(result.unitsConsumed)} CU` : "unknown CU";
-      const filled = result.err === null;
-      const detail = filled
-        ? `Simulation filled both legs, ${units}. Nothing was sent.`
-        : `Simulation reverted both legs: ${JSON.stringify(result.err, (_k, v) => (typeof v === "bigint" ? v.toString() : v))}. Nothing was sent.`;
-      const stamp = createStamp(filled ? "Filled" : "Void", detail);
-      stampSlot.replaceChildren(stamp);
-      landStamp(stamp);
-      busy = false;
-      renderAction(detail);
+      const units = sim.unitsConsumed !== undefined ? `${integer(sim.unitsConsumed)} CU` : "unknown CU";
+      const filled = sim.err === null;
+      const error = JSON.stringify(sim.err, (_k, v) => (typeof v === "bigint" ? v.toString() : v));
+      result.replaceChildren(
+        outcomeBadge(filled ? "filled" : "cancelled", filled ? "Simulation: both filled" : "Simulation: cancelled, nothing changed"),
+        h(
+          "p",
+          { class: "helper" },
+          filled ? `Both legs would fill, using ${units}. Nothing was sent.` : `The simulation was cancelled with ${error}. Nothing was sent.`
+        )
+      );
     } catch (error) {
+      result.replaceChildren(
+        h("p", { class: "helper" }, `The simulation didn't run: ${error instanceof Error ? error.message : String(error)}. Try again.`)
+      );
+    } finally {
       busy = false;
-      renderAction(`The simulation didn't run: ${error instanceof Error ? error.message : String(error)}. Try again.`);
+      renderAction();
     }
   };
-  stickySign.addEventListener("click", () => void signBothLegs());
 
-  // ------------------------------------------------------------ wallets
+  // ------------------------------------------------------ wallet dialog
+
+  const walletList = dialog.querySelector<HTMLElement>("[data-wallets]")!;
+  const walletError = dialog.querySelector<HTMLElement>("[data-wallet-error]")!;
 
   const renderWallets = () => {
-    const list = $("[data-wallets]")!;
-    list.replaceChildren(
+    walletList.replaceChildren(
       ...wallets.map((choice) => {
+        const name = h("span", { class: "wallet-name" }, choice.name);
         if (!choice.wallet) {
-          return h("li", {}, h("a", { class: "wallet", href: choice.installUrl!, target: "_blank", rel: "noopener" }, `Get ${choice.name}`));
+          return h(
+            "li",
+            { class: "wallet" },
+            name,
+            h("span", { class: "wallet-state" }, "Not installed"),
+            h("a", { class: "button button-quiet", href: choice.installUrl!, target: "_blank", rel: "noopener" }, `Install ${choice.name}`)
+          );
         }
         if (signer?.name === choice.name) {
-          return h("li", {}, h("span", { class: "wallet is-connected typed" }, `${choice.name}, ${signer.address.slice(0, 4)}…${signer.address.slice(-4)}`));
+          return h("li", { class: "wallet" }, name, h("span", { class: "wallet-state" }, "Connected"));
         }
-        const button = h("button", { class: "wallet", type: "button" }, `Connect ${choice.name}`);
+        const button = h("button", { class: "button button-primary", type: "button" }, `Connect ${choice.name}`);
         button.addEventListener("click", async () => {
           try {
             const walletAddress = await connectWallet(choice.wallet!);
             const traderAccount = await defaultTraderAccount(address(walletAddress));
             signer = { name: choice.name, address: walletAddress, traderAccount };
-            renderWallets();
+            setText(walletError, "", false);
+            dialog.close();
             render();
           } catch (error) {
-            showAlert(`${choice.name} didn't connect: ${error instanceof Error ? error.message : String(error)}`);
+            setText(walletError, `${choice.name} didn't connect: ${error instanceof Error ? error.message : String(error)}`, false);
           }
         });
-        return h("li", {}, button);
+        return h("li", { class: "wallet" }, name, h("span", { class: "wallet-state" }, "Detected"), button);
       })
     );
   };
@@ -414,21 +478,28 @@ export const mountTicket = (form: HTMLFormElement): void => {
   form.addEventListener("submit", (event) => event.preventDefault());
   form.addEventListener("input", (event) => {
     const target = event.target as HTMLElement;
-    clearStamp();
+    result.replaceChildren();
     if (target instanceof HTMLSelectElement) {
-      books.a = target.name === "symbolA" ? undefined : books.a;
-      books.b = target.name === "symbolB" ? undefined : books.b;
-      for (const cell of form.querySelectorAll(`[data-quote="${target.name === "symbolA" ? "A" : "B"}"] dd`)) {
+      const leg = target.name === "symbolA" ? "A" : "B";
+      if (leg === "A") books.a = undefined;
+      else books.b = undefined;
+      for (const cell of form.querySelectorAll(`[data-quote="${leg}"] dd`)) {
         cell.textContent = "";
         cell.classList.add("is-loading");
       }
+      render();
       void poll();
+      return;
+    }
+    if (target instanceof HTMLInputElement && target.type === "radio" && target.value === "custom" && target.checked) {
+      render();
+      form.querySelector<HTMLInputElement>(`[name="${target.name.replace("Preset", "Custom")}"]`)?.focus();
       return;
     }
     render();
   });
 
-  renderAction();
+  render();
   void loadMarkets();
   void runDeploymentCheck();
 };

@@ -110,7 +110,7 @@ Phoenix is deployed on mainnet only, so the test harness defaults to fetching th
 
 ## Proof export
 
-`programs/ratiofill/tests/export_proof.rs` runs five scenarios in LiteSVM against the mainnet Phoenix Eternal BPF and writes what each run did to `web/public/proof/scenarios.json`. The web page's proof board renders that file. The scenarios are atomic fill, leg B unfillable, the naive two-transaction path, ratio out of tolerance, and slippage over budget.
+`programs/ratiofill/tests/export_proof.rs` runs five scenarios in LiteSVM against the mainnet Phoenix Eternal BPF and writes what each run did to `web/public/proof/scenarios.json`. The web page's "What happens in each case" results table renders that file. The scenarios are atomic fill, leg B unfillable, the naive two-transaction path, ratio out of tolerance, and slippage over budget.
 
 Each scenario records:
 - the instructions sent (params and data hex);
@@ -131,19 +131,19 @@ Without `RATIOFILL_EXPORT` the test is a no-op, so the normal suite stays read-o
 
 ## Web app
 
-`web/` is the landing page and live pair ticket: Vite and vanilla TypeScript, with no UI framework. It imports sizing, quoting and instruction encoding straight from `client/src` and uses the client's single install of `@solana/kit` and the Rise SDK, so install the client first:
+`web/` is the landing page and live pair order form: Vite and vanilla TypeScript, with no UI framework. It imports sizing, quoting and instruction encoding straight from `client/src` and uses the client's single install of `@solana/kit` and the Rise SDK, so install the client first:
 
 ```sh
 npm --prefix client install
 npm --prefix web install
 npm --prefix web run dev          # or: run build, run preview
-npm --prefix web test             # model vs. the LiteSVM run, proof rendering, wallet order
+npm --prefix web test             # model vs. the LiteSVM run, summary sentence, button states, results, wallet order
 npm --prefix web run typecheck
 ```
 
 - **Markets and books** come from the public Phoenix API: `/v1/view/exchange/markets`, `/v1/view/exchange/keys` and `/v1/view/orderbook/<SYMBOL>`. Books refresh every 4 s and pause while the tab is hidden.
 - **Deployment check**: the page reads the RatioFill program account through `VITE_RPC_URL`. The default is `https://solana-rpc.publicnode.com`, because `api.mainnet-beta.solana.com` answers browser origins with 403.
-- **When the program is missing**, the ticket says so and points to the proof board. Nothing is ever sent: the most the page does is `simulateTransaction` when the program is deployed and a wallet is connected.
+- **When the program is missing**, the order button reads "Not live on mainnet yet" and points to the test results. Nothing is ever sent: the most the page does is `simulateTransaction` when the program is deployed and a wallet is connected.
 - **Wallets** are discovered through Wallet Standard, with Solflare listed first, then Phantom and Backpack. The page only calls `standard:connect` to read the signer's address.
 - **The GitHub link** is set in `web/src/config.ts` (`GITHUB_URL`).
 
