@@ -2,6 +2,8 @@
 
 Open a hedged pair on Phoenix perps in one atomic Solana instruction, for example long SOL-PERP against short BTC-PERP at your exact notional ratio and slippage budget. If either leg misses, **both legs revert**, so there is no legging risk.
 
+**Mainnet program:** [`ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q`](https://explorer.solana.com/address/ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q) (deploy tx [`36TV6aDg…JzhE2G`](https://explorer.solana.com/tx/36TV6aDgNofZeipJe79H5XDNwU2RfJXZ9jdf4oTf8L4N5gnePoBdPRKxGWgyNHkFyLutCe4s4J1iTbk9ufJzhE2G)). The on-chain bytes match `target/deploy/ratiofill.so` built from this repository (sha256 `6e6fd364…daad34`).
+
 ## The problem: legging risk
 
 A pair or hedge trade is two orders. Sent as two transactions, the first leg can fill while the second fails: the book moved, liquidity was pulled, the transaction expired or simply dropped. The trader is left holding a naked directional position they never wanted, usually at the worst moment.
@@ -143,7 +145,7 @@ npm --prefix web run typecheck
 
 - **Markets and books** come from the public Phoenix API: `/v1/view/exchange/markets`, `/v1/view/exchange/keys` and `/v1/view/orderbook/<SYMBOL>`. Books refresh every 4 s and pause while the tab is hidden.
 - **Deployment check**: the page reads the RatioFill program account through `VITE_RPC_URL`. The default is `https://solana-rpc.publicnode.com`, because `api.mainnet-beta.solana.com` answers browser origins with 403.
-- **When the program is missing**, the order button reads "Not live on mainnet yet" and points to the test results. Nothing is ever sent: the most the page does is `simulateTransaction` when the program is deployed and a wallet is connected.
+- **When the program is missing** (for example on another cluster), the order button reads "Not live on mainnet yet" and points to the test results. Nothing is ever sent: the most the page does is `simulateTransaction` when the program is deployed and a wallet is connected.
 - **Wallets** are discovered through Wallet Standard, with Solflare listed first, then Phantom and Backpack. The page only calls `standard:connect` to read the signer's address.
 - **The GitHub link** is set in `web/src/config.ts` (`GITHUB_URL`).
 
