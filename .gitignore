@@ -1,0 +1,7 @@
+.brief/
+target/
+node_modules/
+*-keypair.json
+.env
+.env.*
+STOP-verify.txt

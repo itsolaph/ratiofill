@@ -1,0 +1,17 @@
+{
+  "description": "execute_pair_fill instruction data: 8-byte discriminator followed by borsh ExecutePairFillParams. Checked by the Rust program tests and the TypeScript client tests.",
+  "params": {
+    "legA": { "side": "bid", "numBaseLots": "1000", "limitPriceInTicks": "151000", "minBaseLotsToFill": "1000" },
+    "legB": { "side": "ask", "numBaseLots": "150", "limitPriceInTicks": "99000", "minBaseLotsToFill": "150" },
+    "refPriceATicks": "150500",
+    "refPriceBTicks": "99500",
+    "targetRatioBps": "10000",
+    "ratioToleranceBps": "100",
+    "maxCombinedSlippageBps": "10",
+    "clientOrderId": "42",
+    "lastValidSlot": "300",
+    "globalTraderIndexCount": 1,
+    "activeTraderBufferCount": 1
+  },
+  "dataHex": "bf4d763040b3eee000e803000000000000d84d020000000000e803000000000000019600000000000000b8820100000000009600000000000000e44b020000000000ac84010000000000102700000000000064000000000000000a000000000000002a0000000000000000000000000000002c010000000000000101"
+}
