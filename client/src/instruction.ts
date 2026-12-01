@@ -60,6 +60,12 @@ export const buildExecutePairFillInstruction = (
   };
 };
 
+/** Compute budget requested for a pair fill; the happy path uses ~119k. */
+export const PAIR_FILL_COMPUTE_UNIT_LIMIT = 400_000;
+
+/** Slots a quote stays valid for after the current slot (~60 s). */
+export const DEFAULT_VALID_SLOTS = 150n;
+
 const COMPUTE_BUDGET_PROGRAM_ADDRESS = address("ComputeBudget111111111111111111111111111111");
 
 /** ComputeBudget `SetComputeUnitLimit`. */

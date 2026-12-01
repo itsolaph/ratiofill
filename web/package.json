@@ -1,0 +1,26 @@
+{
+  "name": "ratiofill-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RatioFill landing page and pair ticket",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@wallet-standard/app": "^1.1.0",
+    "@wallet-standard/base": "^1.1.0"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "playwright-core": "^1.58.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.0.0",
+    "vitest": "^4.1.12"
+  }
+}

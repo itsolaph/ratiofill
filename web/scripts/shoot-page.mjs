@@ -3,7 +3,7 @@
 // horizontal overflow. Slices (not one tall PNG) because a 390x4000 image downscales
 // to ~97px wide in vision and every defect disappears.
 //
-//   node scripts/shoot-page.mjs http://127.0.0.1:5173 ./shots --root .
+//   node scripts/shoot-page.mjs http://localhost:5173 ./shots --root .
 //
 // Options: --root <dir with playwright-core in node_modules> (default cwd)
 //          --wait <ms> settle time after load (default 2500)

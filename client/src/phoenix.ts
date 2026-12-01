@@ -9,7 +9,7 @@ import {
 import { address, type Address } from "@solana/kit";
 
 import type { PhoenixExchangeAccounts } from "./instruction.ts";
-import type { L2Book, MarketInfo } from "./market.ts";
+import { marketInfoFromApi, type L2Book, type MarketInfo } from "./market.ts";
 
 export const DEFAULT_PHOENIX_API_URL = "https://perp-api.phoenix.trade";
 
@@ -46,15 +46,7 @@ export const connectPhoenix = async (apiUrl = DEFAULT_PHOENIX_API_URL): Promise<
       if (market.marketStatus !== "active") {
         throw new Error(`Phoenix market ${market.symbol} is ${market.marketStatus}`);
       }
-      return {
-        symbol: market.symbol,
-        assetId: market.assetId,
-        orderbook: market.marketPubkey,
-        splineCollection: market.splinePubkey,
-        tickSize: BigInt(market.tickSize),
-        baseLotsDecimals: market.baseLotsDecimals,
-        takerFeeMicro: BigInt(Math.round(market.takerFee * 1_000_000)),
-      };
+      return marketInfoFromApi(market);
     },
     async book(symbol) {
       const view = await client.api.orderbook().getOrderbook(symbol.toUpperCase());

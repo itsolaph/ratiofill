@@ -4,52 +4,17 @@
 
 mod common;
 
-use common::{Harness, Leg, OTHER_PAYER, PROGRAM_IX_INDEX, PairFill, START_SLOT, TxFailure, setup};
+use common::{
+    BTC_LOTS, Harness, Leg, OTHER_PAYER, PHOENIX_IOC_MINIMUM_NOT_MET, PHOENIX_MARKET_ORDER_LOG,
+    PROGRAM_IX_INDEX, PairFill, SOL_LOTS, START_SLOT, TxFailure, long_sol, neutral_hedge,
+    setup, short_btc,
+};
 use phoenix_rise::ix::types::Side;
 use ratiofill::RatioFillError;
 use solana_instruction::error::InstructionError;
 
-const SOL_LOTS: u64 = 1_000; // 10 SOL
-const BTC_LOTS: u64 = 150; // 0.015 BTC
 /// Upper bound we hold the happy path to; the runtime ceiling is 1.4M.
 const HAPPY_PATH_CU_BUDGET: u64 = 250_000;
-const PHOENIX_MARKET_ORDER_LOG: &str = "Phoenix Eternal: Place Market Order";
-/// Phoenix `OrderIocMinimumNotMet`, propagated unchanged through our CPI.
-const PHOENIX_IOC_MINIMUM_NOT_MET: u32 = 0x6002;
-
-/// Long 10 SOL, willing to pay up to the second ask level.
-fn long_sol() -> Leg {
-    Leg {
-        symbol: "SOL",
-        side: Side::Bid,
-        base_lots: SOL_LOTS,
-        limit_usd: 151.0,
-        ref_usd: 150.5,
-    }
-}
-
-/// Short 0.015 BTC, willing to sell down to the second bid level.
-fn short_btc() -> Leg {
-    Leg {
-        symbol: "BTC",
-        side: Side::Ask,
-        base_lots: BTC_LOTS,
-        limit_usd: 99_000.0,
-        ref_usd: 99_500.0,
-    }
-}
-
-/// Dollar-neutral hedge: ~$1,505 long SOL against ~$1,492 short BTC.
-fn neutral_hedge() -> PairFill {
-    PairFill {
-        leg_a: long_sol(),
-        leg_b: short_btc(),
-        target_ratio_bps: 10_000,
-        ratio_tolerance_bps: 100,
-        max_combined_slippage_bps: 10,
-        last_valid_slot: START_SLOT + 100,
-    }
-}
 
 fn send_pair_fill(h: &mut Harness, fill: &PairFill) -> Result<common::TxOutcome, TxFailure> {
     let params = h.params(fill);

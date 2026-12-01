@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { address, type Address } from "@solana/kit";
 
 import {
+  PAIR_FILL_COMPUTE_UNIT_LIMIT as COMPUTE_UNIT_LIMIT,
   RATIOFILL_PROGRAM_ADDRESS,
   buildExecutePairFillInstruction,
   setComputeUnitLimitInstruction,
@@ -16,7 +17,6 @@ import { quotePairFill, toInstructionParams, type LegQuote, type PairFillQuote, 
 import { connectRpc, currentSlot, loadKeypair, signAndSend, simulate } from "./transaction.ts";
 
 const DEFAULT_RPC_URL = "https://api.mainnet-beta.solana.com";
-const COMPUTE_UNIT_LIMIT = 400_000;
 
 const USAGE = `Usage:
   ratiofill quote --a <SYMBOL:SIDE:SIZE> --b <SYMBOL:SIDE> [options]

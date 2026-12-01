@@ -1,66 +1,19 @@
 import { readFile } from "node:fs/promises";
 
 import {
-  appendTransactionMessageInstructions,
-  compileTransaction,
   createKeyPairSignerFromBytes,
-  createSolanaRpc,
-  createTransactionMessage,
   getBase64EncodedWireTransaction,
   getSignatureFromTransaction,
-  pipe,
-  setTransactionMessageFeePayer,
   setTransactionMessageFeePayerSigner,
-  setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners,
-  type Address,
   type Instruction,
   type KeyPairSigner,
 } from "@solana/kit";
 
-export type Rpc = ReturnType<typeof createSolanaRpc>;
+import { unsignedMessage, type Rpc } from "./rpc.ts";
 
-export const connectRpc = (url: string): Rpc => createSolanaRpc(url);
-
-export const currentSlot = async (rpc: Rpc): Promise<bigint> =>
-  rpc.getSlot({ commitment: "confirmed" }).send();
-
-const unsignedMessage = async (rpc: Rpc, feePayer: Address, instructions: Instruction[]) => {
-  const { value: blockhash } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
-  return pipe(
-    createTransactionMessage({ version: 0 }),
-    (message) => setTransactionMessageFeePayer(feePayer, message),
-    (message) => setTransactionMessageLifetimeUsingBlockhash(blockhash, message),
-    (message) => appendTransactionMessageInstructions(instructions, message)
-  );
-};
-
-export interface SimulationResult {
-  err: unknown;
-  logs: readonly string[];
-  unitsConsumed: bigint | undefined;
-}
-
-/**
- * simulateTransaction with signature verification off: nothing is signed
- * and nothing can land on chain.
- */
-export const simulate = async (
-  rpc: Rpc,
-  feePayer: Address,
-  instructions: Instruction[]
-): Promise<SimulationResult> => {
-  const transaction = compileTransaction(await unsignedMessage(rpc, feePayer, instructions));
-  const { value } = await rpc
-    .simulateTransaction(getBase64EncodedWireTransaction(transaction), {
-      encoding: "base64",
-      sigVerify: false,
-      replaceRecentBlockhash: true,
-      commitment: "confirmed",
-    })
-    .send();
-  return { err: value.err, logs: value.logs ?? [], unitsConsumed: value.unitsConsumed };
-};
+// Browser-safe read-only helpers live in rpc.ts; re-exported for the CLI.
+export { connectRpc, currentSlot, simulate, type Rpc, type SimulationResult } from "./rpc.ts";
 
 /** Load a Solana CLI keypair file (JSON array of 64 bytes). */
 export const loadKeypair = async (path: string): Promise<KeyPairSigner> => {

@@ -1,0 +1,583 @@
+{
+  "markets": {
+    "BTC": {
+      "asks": [
+        [
+          "100500",
+          "0.04"
+        ],
+        [
+          "101000",
+          "0.05"
+        ]
+      ],
+      "assetId": 0,
+      "baseLotDecimals": 4,
+      "bids": [
+        [
+          "99500",
+          "0.04"
+        ],
+        [
+          "99000",
+          "0.05"
+        ]
+      ],
+      "quoteDecimals": 6,
+      "takerFeeMicro": 350,
+      "tickSizeInQuoteLotsPerBaseLot": 100
+    },
+    "SOL": {
+      "asks": [
+        [
+          "150.5",
+          "40"
+        ],
+        [
+          "151",
+          "50"
+        ]
+      ],
+      "assetId": 2,
+      "baseLotDecimals": 2,
+      "bids": [
+        [
+          "149.5",
+          "40"
+        ],
+        [
+          "149",
+          "50"
+        ]
+      ],
+      "quoteDecimals": 6,
+      "takerFeeMicro": 350,
+      "tickSizeInQuoteLotsPerBaseLot": 10
+    }
+  },
+  "provenance": {
+    "fixture": "Rise SDK localnet fixture (default-localnet.json)",
+    "phoenixBpfBytes": 3624048,
+    "phoenixBpfFetchedAt": "2026-12-01T17:48:06Z",
+    "phoenixBpfSha256": "302004ae6d89b08f905ecda265d3fca77ed43ab30475396c150b3b70b91162f4",
+    "phoenixBpfSource": "https://api.mainnet-beta.solana.com",
+    "phoenixProgramId": "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+    "ratiofillProgramId": "ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q",
+    "ratiofillSoSha256": "6e6fd364368b1b1f96c3cc8b6f9edf6a12b73722990107667843769108daad34",
+    "riseCrate": "phoenix-rise-litesvm-test 0.12.0",
+    "riseRev": "eb1f1f85bcfc76ea8e23e617ab2de42f23168e3a",
+    "runAt": "2026-12-01T18:23:26Z"
+  },
+  "scenarios": [
+    {
+      "id": "atomic_fill",
+      "name": "Atomic pair fill",
+      "positionsAfter": {
+        "BTC": -150,
+        "SOL": 1000
+      },
+      "positionsBefore": {
+        "BTC": 0,
+        "SOL": 0
+      },
+      "summary": "Long SOL and short BTC at a 1:1 notional target, both legs inside one execute_pair_fill instruction.",
+      "transactions": [
+        {
+          "computeUnits": {
+            "instruction": 118834,
+            "transaction": 118984
+          },
+          "error": null,
+          "fillLog": {
+            "a": {
+              "avgPriceTicks": 150552,
+              "baseLots": 1000
+            },
+            "b": {
+              "avgPriceTicks": 99465,
+              "baseLots": 150
+            },
+            "ratio_bps": 9910,
+            "slip_bps": 3
+          },
+          "instruction": {
+            "accounts": 12,
+            "dataHex": "bf4d763040b3eee000e803000000000000d84d020000000000e803000000000000019600000000000000b8820100000000009600000000000000e44b020000000000ac84010000000000102700000000000064000000000000000a000000000000002a0000000000000000000000000000002c010000000000000101",
+            "name": "execute_pair_fill",
+            "params": {
+              "activeTraderBufferCount": 1,
+              "clientOrderId": "42",
+              "globalTraderIndexCount": 1,
+              "lastValidSlot": 300,
+              "legA": {
+                "limitPriceInTicks": 151000,
+                "market": "SOL",
+                "minBaseLotsToFill": 1000,
+                "numBaseLots": 1000,
+                "side": "bid"
+              },
+              "legB": {
+                "limitPriceInTicks": 99000,
+                "market": "BTC",
+                "minBaseLotsToFill": 150,
+                "numBaseLots": 150,
+                "side": "ask"
+              },
+              "maxCombinedSlippageBps": 10,
+              "ratioToleranceBps": 100,
+              "refPriceATicks": 150500,
+              "refPriceBTicks": 99500,
+              "targetRatioBps": 10000
+            },
+            "program": "ratiofill",
+            "programId": "ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q"
+          },
+          "label": "execute_pair_fill",
+          "logs": [
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q invoke [1]",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]",
+            "Program log: Phoenix Eternal: Place Market Order",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 41233 of 1384897 compute units",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]",
+            "Program log: Phoenix Eternal: Place Market Order",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 44723 of 1329769 compute units",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success",
+            "Program log: ratiofill: filled a=1000@150552 b=150@99465 ratio_bps=9910 slip_bps=3",
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q consumed 118834 of 1399850 compute units",
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q success"
+          ],
+          "phoenixFills": [
+            {
+              "baseLots": 1000,
+              "leg": "A",
+              "market": "SOL",
+              "persisted": true,
+              "quoteLots": 1505526750,
+              "side": "bid"
+            },
+            {
+              "baseLots": 150,
+              "leg": "B",
+              "market": "BTC",
+              "persisted": true,
+              "quoteLots": 1491977625,
+              "side": "ask"
+            }
+          ],
+          "positionsAfter": {
+            "BTC": -150,
+            "SOL": 1000
+          },
+          "ratiofillMessages": [
+            "ratiofill: filled a=1000@150552 b=150@99465 ratio_bps=9910 slip_bps=3"
+          ],
+          "success": true
+        }
+      ]
+    },
+    {
+      "id": "leg_b_unfillable",
+      "name": "Leg B unfillable",
+      "positionsAfter": {
+        "BTC": 0,
+        "SOL": 0
+      },
+      "positionsBefore": {
+        "BTC": 0,
+        "SOL": 0
+      },
+      "summary": "Same pair, but leg B's sell floor sits above the best BTC bid. Leg A fills inside the instruction, leg B cannot, and the whole transaction reverts.",
+      "transactions": [
+        {
+          "computeUnits": {
+            "instruction": 101122,
+            "transaction": 101272
+          },
+          "error": {
+            "code": 24578,
+            "codeHex": "0x6002",
+            "instructionIndex": 1,
+            "message": "IOC order does not meet minimum requirements. Min base: <min_base> base lots, Min quote: <min_quote> quote lots, Filled base: <filled_base> base lots, Filled quote: <filled_quote> quote lots",
+            "name": "OrderIocMinimumNotMet",
+            "source": "phoenix"
+          },
+          "fillLog": null,
+          "instruction": {
+            "accounts": 12,
+            "dataHex": "bf4d763040b3eee000e803000000000000d84d020000000000e80300000000000001960000000000000094880100000000009600000000000000e44b020000000000ac84010000000000102700000000000064000000000000000a000000000000002a0000000000000000000000000000002c010000000000000101",
+            "name": "execute_pair_fill",
+            "params": {
+              "activeTraderBufferCount": 1,
+              "clientOrderId": "42",
+              "globalTraderIndexCount": 1,
+              "lastValidSlot": 300,
+              "legA": {
+                "limitPriceInTicks": 151000,
+                "market": "SOL",
+                "minBaseLotsToFill": 1000,
+                "numBaseLots": 1000,
+                "side": "bid"
+              },
+              "legB": {
+                "limitPriceInTicks": 100500,
+                "market": "BTC",
+                "minBaseLotsToFill": 150,
+                "numBaseLots": 150,
+                "side": "ask"
+              },
+              "maxCombinedSlippageBps": 10,
+              "ratioToleranceBps": 100,
+              "refPriceATicks": 150500,
+              "refPriceBTicks": 99500,
+              "targetRatioBps": 10000
+            },
+            "program": "ratiofill",
+            "programId": "ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q"
+          },
+          "label": "execute_pair_fill",
+          "logs": [
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q invoke [1]",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]",
+            "Program log: Phoenix Eternal: Place Market Order",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 41233 of 1384897 compute units",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]",
+            "Program log: Phoenix Eternal: Place Market Order",
+            "Program log: Failed to perform MatchingEngine::place_order",
+            "Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 150 base lots, Min quote: 0 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 31041 of 1329769 compute units",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih failed: custom program error: 0x6002",
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q consumed 101122 of 1399850 compute units",
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q failed: custom program error: 0x6002"
+          ],
+          "phoenixFills": [
+            {
+              "baseLots": 1000,
+              "leg": "A",
+              "market": "SOL",
+              "persisted": false,
+              "quoteLots": 1505526750,
+              "side": "bid"
+            }
+          ],
+          "positionsAfter": {
+            "BTC": 0,
+            "SOL": 0
+          },
+          "ratiofillMessages": [],
+          "success": false
+        }
+      ]
+    },
+    {
+      "id": "naive_two_tx",
+      "name": "Naive two-transaction path",
+      "positionsAfter": {
+        "BTC": 0,
+        "SOL": 1000
+      },
+      "positionsBefore": {
+        "BTC": 0,
+        "SOL": 0
+      },
+      "summary": "The same unfillable pair sent as two separate Phoenix market orders. Leg A lands, leg B fails, and nothing undoes leg A.",
+      "transactions": [
+        {
+          "computeUnits": {
+            "instruction": 41196,
+            "transaction": 41346
+          },
+          "error": null,
+          "fillLog": null,
+          "instruction": {
+            "accounts": 10,
+            "dataHex": "5a76c0fcc0632791020001d84d020000000000e80300000000000000e803000000000000000000000000000001002a000000000000000000000000000000000000",
+            "name": "place_market_order",
+            "params": {
+              "clientOrderId": "42",
+              "limitPriceInTicks": 151000,
+              "market": "SOL",
+              "minBaseLotsToFill": 1000,
+              "numBaseLots": 1000,
+              "side": "bid"
+            },
+            "program": "phoenix",
+            "programId": "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+          },
+          "label": "leg A alone (Phoenix place_market_order)",
+          "logs": [
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [1]",
+            "Program log: Phoenix Eternal: Place Market Order",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 41196 of 1399850 compute units",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success"
+          ],
+          "phoenixFills": [
+            {
+              "baseLots": 1000,
+              "leg": "A",
+              "market": "SOL",
+              "persisted": true,
+              "quoteLots": 1505526750,
+              "side": "bid"
+            }
+          ],
+          "positionsAfter": {
+            "BTC": 0,
+            "SOL": 1000
+          },
+          "ratiofillMessages": [],
+          "success": true
+        },
+        {
+          "computeUnits": {
+            "instruction": 31004,
+            "transaction": 31154
+          },
+          "error": {
+            "code": 24578,
+            "codeHex": "0x6002",
+            "instructionIndex": 1,
+            "message": "IOC order does not meet minimum requirements. Min base: <min_base> base lots, Min quote: <min_quote> quote lots, Filled base: <filled_base> base lots, Filled quote: <filled_quote> quote lots",
+            "name": "OrderIocMinimumNotMet",
+            "source": "phoenix"
+          },
+          "fillLog": null,
+          "instruction": {
+            "accounts": 10,
+            "dataHex": "5a76c0fcc063279102010194880100000000009600000000000000009600000000000000000000000000000001002a000000000000000000000000000000000000",
+            "name": "place_market_order",
+            "params": {
+              "clientOrderId": "42",
+              "limitPriceInTicks": 100500,
+              "market": "BTC",
+              "minBaseLotsToFill": 150,
+              "numBaseLots": 150,
+              "side": "ask"
+            },
+            "program": "phoenix",
+            "programId": "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+          },
+          "label": "leg B alone (Phoenix place_market_order)",
+          "logs": [
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [1]",
+            "Program log: Phoenix Eternal: Place Market Order",
+            "Program log: Failed to perform MatchingEngine::place_order",
+            "Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 150 base lots, Min quote: 0 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 31004 of 1399850 compute units",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih failed: custom program error: 0x6002"
+          ],
+          "phoenixFills": [],
+          "positionsAfter": {
+            "BTC": 0,
+            "SOL": 1000
+          },
+          "ratiofillMessages": [],
+          "success": false
+        }
+      ]
+    },
+    {
+      "id": "ratio_out_of_tolerance",
+      "name": "Ratio out of tolerance",
+      "positionsAfter": {
+        "BTC": 0,
+        "SOL": 0
+      },
+      "positionsBefore": {
+        "BTC": 0,
+        "SOL": 0
+      },
+      "summary": "Both legs fill, but the executed notional ratio lands outside the target band, so the program reverts both.",
+      "transactions": [
+        {
+          "computeUnits": {
+            "instruction": 116786,
+            "transaction": 116936
+          },
+          "error": {
+            "code": 6007,
+            "instructionIndex": 1,
+            "name": "RatioOutOfTolerance",
+            "source": "ratiofill"
+          },
+          "fillLog": null,
+          "instruction": {
+            "accounts": 12,
+            "dataHex": "bf4d763040b3eee000e803000000000000d84d020000000000e803000000000000019600000000000000b8820100000000009600000000000000e44b020000000000ac84010000000000983a000000000000640000000000000010270000000000002a0000000000000000000000000000002c010000000000000101",
+            "name": "execute_pair_fill",
+            "params": {
+              "activeTraderBufferCount": 1,
+              "clientOrderId": "42",
+              "globalTraderIndexCount": 1,
+              "lastValidSlot": 300,
+              "legA": {
+                "limitPriceInTicks": 151000,
+                "market": "SOL",
+                "minBaseLotsToFill": 1000,
+                "numBaseLots": 1000,
+                "side": "bid"
+              },
+              "legB": {
+                "limitPriceInTicks": 99000,
+                "market": "BTC",
+                "minBaseLotsToFill": 150,
+                "numBaseLots": 150,
+                "side": "ask"
+              },
+              "maxCombinedSlippageBps": 10000,
+              "ratioToleranceBps": 100,
+              "refPriceATicks": 150500,
+              "refPriceBTicks": 99500,
+              "targetRatioBps": 15000
+            },
+            "program": "ratiofill",
+            "programId": "ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q"
+          },
+          "label": "execute_pair_fill",
+          "logs": [
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q invoke [1]",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]",
+            "Program log: Phoenix Eternal: Place Market Order",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 41233 of 1384897 compute units",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]",
+            "Program log: Phoenix Eternal: Place Market Order",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 44723 of 1329769 compute units",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success",
+            "Program log: ratiofill: ratio 9910 bps outside 15000 +/- 100 bps",
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q consumed 116786 of 1399850 compute units",
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q failed: custom program error: 0x1777"
+          ],
+          "phoenixFills": [
+            {
+              "baseLots": 1000,
+              "leg": "A",
+              "market": "SOL",
+              "persisted": false,
+              "quoteLots": 1505526750,
+              "side": "bid"
+            },
+            {
+              "baseLots": 150,
+              "leg": "B",
+              "market": "BTC",
+              "persisted": false,
+              "quoteLots": 1491977625,
+              "side": "ask"
+            }
+          ],
+          "positionsAfter": {
+            "BTC": 0,
+            "SOL": 0
+          },
+          "ratiofillMessages": [
+            "ratiofill: ratio 9910 bps outside 15000 +/- 100 bps"
+          ],
+          "success": false
+        }
+      ]
+    },
+    {
+      "id": "slippage_over_budget",
+      "name": "Slippage over budget",
+      "positionsAfter": {
+        "BTC": 0,
+        "SOL": 0
+      },
+      "positionsBefore": {
+        "BTC": 0,
+        "SOL": 0
+      },
+      "summary": "Both legs fill, but crossing the spread plus taker fees costs more than the slippage budget measured from the mids, so the program reverts both.",
+      "transactions": [
+        {
+          "computeUnits": {
+            "instruction": 117601,
+            "transaction": 117751
+          },
+          "error": {
+            "code": 6008,
+            "instructionIndex": 1,
+            "name": "SlippageExceeded",
+            "source": "ratiofill"
+          },
+          "fillLog": null,
+          "instruction": {
+            "accounts": 12,
+            "dataHex": "bf4d763040b3eee000e803000000000000d84d020000000000e803000000000000019600000000000000b8820100000000009600000000000000f049020000000000a0860100000000001027000000000000102700000000000014000000000000002a0000000000000000000000000000002c010000000000000101",
+            "name": "execute_pair_fill",
+            "params": {
+              "activeTraderBufferCount": 1,
+              "clientOrderId": "42",
+              "globalTraderIndexCount": 1,
+              "lastValidSlot": 300,
+              "legA": {
+                "limitPriceInTicks": 151000,
+                "market": "SOL",
+                "minBaseLotsToFill": 1000,
+                "numBaseLots": 1000,
+                "side": "bid"
+              },
+              "legB": {
+                "limitPriceInTicks": 99000,
+                "market": "BTC",
+                "minBaseLotsToFill": 150,
+                "numBaseLots": 150,
+                "side": "ask"
+              },
+              "maxCombinedSlippageBps": 20,
+              "ratioToleranceBps": 10000,
+              "refPriceATicks": 150000,
+              "refPriceBTicks": 100000,
+              "targetRatioBps": 10000
+            },
+            "program": "ratiofill",
+            "programId": "ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q"
+          },
+          "label": "execute_pair_fill",
+          "logs": [
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q invoke [1]",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]",
+            "Program log: Phoenix Eternal: Place Market Order",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 41233 of 1384897 compute units",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]",
+            "Program log: Phoenix Eternal: Place Market Order",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 44723 of 1329769 compute units",
+            "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success",
+            "Program log: ratiofill: combined slippage 45 bps exceeds 20 bps",
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q consumed 117601 of 1399850 compute units",
+            "Program ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q failed: custom program error: 0x1778"
+          ],
+          "phoenixFills": [
+            {
+              "baseLots": 1000,
+              "leg": "A",
+              "market": "SOL",
+              "persisted": false,
+              "quoteLots": 1505526750,
+              "side": "bid"
+            },
+            {
+              "baseLots": 150,
+              "leg": "B",
+              "market": "BTC",
+              "persisted": false,
+              "quoteLots": 1491977625,
+              "side": "ask"
+            }
+          ],
+          "positionsAfter": {
+            "BTC": 0,
+            "SOL": 0
+          },
+          "ratiofillMessages": [
+            "ratiofill: combined slippage 45 bps exceeds 20 bps"
+          ],
+          "success": false
+        }
+      ]
+    }
+  ]
+}

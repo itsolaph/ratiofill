@@ -17,6 +17,32 @@ export interface MarketInfo {
   takerFeeMicro: bigint;
 }
 
+/**
+ * The fields RatioFill reads from one entry of Phoenix's exchange market
+ * list (`GET /v1/view/exchange/markets`, also the Rise SDK's market view).
+ */
+export interface ApiMarket {
+  symbol: string;
+  assetId: number;
+  marketStatus: string;
+  marketPubkey: string;
+  splinePubkey: string;
+  tickSize: number | string;
+  baseLotsDecimals: number;
+  /** Fraction, e.g. 0.00035 for 3.5 bps. */
+  takerFee: number;
+}
+
+export const marketInfoFromApi = (market: ApiMarket): MarketInfo => ({
+  symbol: market.symbol,
+  assetId: market.assetId,
+  orderbook: market.marketPubkey,
+  splineCollection: market.splinePubkey,
+  tickSize: BigInt(market.tickSize),
+  baseLotsDecimals: market.baseLotsDecimals,
+  takerFeeMicro: BigInt(Math.round(market.takerFee * 1_000_000)),
+});
+
 /** One price level from the Phoenix L2 view: [price USD, size in base units]. */
 export type L2Level = readonly [number, number];
 

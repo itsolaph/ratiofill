@@ -1,0 +1,1297 @@
+/* RatioFill: "Carbon copy". Slate desk, white and canary order copies,
+   ballpoint navy ink, violet only for stamps and the primary focus ring. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo-latin-wdth-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Public Sans";
+  src: url("/fonts/public-sans-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  --canvas: oklch(0.955 0.01 245);
+  --desk: oklch(0.58 0.03 240);
+  --ink: oklch(0.3 0.09 265);
+  --paper: oklch(0.995 0 0);
+  --canary: oklch(0.93 0.09 98);
+  --violet: oklch(0.52 0.2 300);
+
+  --ink-soft: oklch(0.3 0.09 265 / 0.74);
+  --ink-line: oklch(0.3 0.09 265 / 0.3);
+  --ink-faint: oklch(0.3 0.09 265 / 0.1);
+
+  --lift-1: 0 1px 0 oklch(0 0 0 / 0.08), 0 8px 24px -12px oklch(0.2 0.05 250 / 0.35);
+  --lift-2: 0 2px 0 oklch(0 0 0 / 0.1), 0 30px 60px -22px oklch(0.2 0.05 250 / 0.6),
+    0 12px 22px -14px oklch(0.2 0.05 250 / 0.45);
+  --radius: 2px;
+
+  --display: "Archivo", "Arial Narrow", sans-serif;
+  --text: "Public Sans", "Helvetica Neue", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.22 0 0 0 0 0.3 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ink-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 2.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1rem;
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  font-size-adjust: from-font;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--display);
+  font-weight: 780;
+  font-stretch: 120%;
+  line-height: 1.02;
+  letter-spacing: -0.012em;
+  margin: 0;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(1.9rem, 3.4vw, 2.75rem);
+  margin-block-end: 0.6em;
+}
+h3 {
+  font-size: 1.25rem;
+  font-weight: 720;
+  font-stretch: 112%;
+  line-height: 1.15;
+}
+h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  font-stretch: 108%;
+  margin-block: 1.4rem 0.4rem;
+}
+
+p {
+  margin: 0 0 1em;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+  transition: text-decoration-color 150ms;
+}
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Plex Mono is for typed values on tickets and for raw program logs only;
+   identifiers in prose stay in Public Sans. */
+pre,
+pre code,
+.typed {
+  font-family: var(--mono);
+}
+code {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+}
+pre code {
+  font-weight: 400;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.hero :focus-visible,
+.desk-head :focus-visible,
+.sticky-bar :focus-visible {
+  outline-color: var(--paper);
+}
+.button-primary:focus-visible,
+.hero .button-primary:focus-visible,
+.sticky-bar .button-primary:focus-visible {
+  outline: 3px solid var(--violet);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: 1rem;
+  inset-block-start: -4rem;
+  z-index: 10;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+}
+.skip:focus {
+  inset-block-start: 1rem;
+}
+
+.column {
+  max-width: 68ch;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+/* ---------------------------------------------------------- buttons */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 2.9rem;
+  padding: 0.7em 1.25em;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  font: 650 1rem/1.1 var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out,
+    opacity 150ms;
+}
+.button:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--lift-1);
+}
+.button:active {
+  transform: translateY(0);
+}
+.button:disabled,
+.button[aria-disabled] {
+  opacity: 0.6;
+  cursor: progress;
+  transform: none;
+}
+.button-paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+.button-line {
+  border-color: var(--paper);
+  color: var(--paper);
+}
+.button-line:hover {
+  box-shadow: none;
+  background: oklch(0.995 0 0 / 0.12);
+}
+.button-ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ------------------------------------------------------------- hero */
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: min(100svh, 62rem);
+  color: var(--paper);
+  background: var(--desk);
+  isolation: isolate;
+  overflow: clip;
+}
+.hero-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.hero-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%;
+}
+.hero::after {
+  /* Even ink scrim so paper text clears contrast on the lighter slate. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: oklch(0.3 0.09 265 / 0.3);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding: 1.4rem clamp(1.25rem, 5vw, 4.5rem);
+}
+.wordmark {
+  font-family: var(--display);
+  font-weight: 820;
+  font-stretch: 125%;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  margin: 0;
+}
+.nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav a:not(.wordmark) {
+  font-weight: 560;
+  font-size: 0.98rem;
+  text-decoration-color: transparent;
+}
+.nav a:not(.wordmark):hover {
+  text-decoration-color: currentColor;
+}
+
+.hero-copy {
+  align-self: center;
+  max-width: min(50rem, 58vw);
+  padding: 2rem clamp(1.25rem, 5vw, 4.5rem) 5rem;
+}
+.hero h1 span {
+  display: block;
+}
+@media (min-width: 52rem) {
+  .hero h1 span {
+    white-space: nowrap;
+  }
+}
+.hero h1 {
+  font-size: clamp(2.5rem, 3.9vw, 3.9rem);
+  font-weight: 820;
+  font-stretch: 125%;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  margin-block-end: 1.5rem;
+}
+.hero p {
+  font-size: 1.15rem;
+  max-width: 34ch;
+  margin-block-end: 2rem;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* ---------------------------------------------------- how it works */
+
+.how {
+  padding-block: clamp(4.5rem, 9vw, 7.5rem);
+}
+.steps {
+  list-style: none;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  counter-reset: step;
+  display: grid;
+  gap: 2.4rem;
+}
+.steps > li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  column-gap: 1rem;
+}
+.steps > li > * {
+  grid-column: 2;
+}
+.steps > li::before {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  content: counter(step);
+  font-family: var(--display);
+  font-weight: 820;
+  font-stretch: 125%;
+  font-size: 2.6rem;
+  line-height: 0.9;
+}
+.steps h3 {
+  margin-block-end: 0.45rem;
+}
+.steps p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+.step-stamp {
+  align-items: start;
+}
+.step-stamp {
+  grid-template-columns: 3.2rem minmax(0, 1fr) 9.5rem;
+}
+.step-stamp > picture {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+}
+@media (max-width: 45rem) {
+  .step-stamp {
+    grid-template-columns: 3.2rem minmax(0, 1fr);
+  }
+  .step-stamp > picture {
+    grid-column: 2;
+    grid-row: auto;
+  }
+}
+.step-stamp img {
+  margin-block-start: 0.25rem;
+  width: 100%;
+  max-width: 12rem;
+  border-radius: var(--radius);
+  box-shadow: var(--lift-1);
+  rotate: 1.2deg;
+}
+
+/* --------------------------------------------------- the desk band */
+
+.desk {
+  background: var(--desk);
+  color: var(--paper);
+  padding: clamp(4rem, 8vw, 6.5rem) 1.25rem clamp(4rem, 8vw, 6.5rem);
+  overflow-x: clip;
+}
+.desk-head {
+  max-width: 46rem;
+  margin: 0 auto 2.75rem;
+}
+/* Paper on the desk token measures about 4.3:1, so text there is set
+   large and bold (WCAG large text, 3:1). */
+.desk-head p {
+  max-width: 48ch;
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.slip {
+  position: relative;
+  max-width: 50rem;
+  margin-inline: auto;
+  color: var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--lift-2);
+  rotate: -0.6deg;
+  transition: rotate 220ms ease-out;
+}
+.slip:focus-within {
+  rotate: 0deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slip {
+    transition: none;
+  }
+}
+
+.slip-alert {
+  position: absolute;
+  inset-block-end: calc(100% + 0.75rem);
+  inset-inline: 0;
+  margin: 0;
+  color: var(--paper);
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.copy {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  padding: clamp(1.2rem, 3vw, 2.1rem) clamp(1.1rem, 3.4vw, 2.4rem);
+  background-image: var(--paper-grain);
+}
+.copy-white {
+  background-color: var(--paper);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.copy-canary {
+  background-color: var(--canary);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.copy-name {
+  float: left;
+  padding: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 122%;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.copy-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 1.25rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  min-height: 1.4em;
+}
+.copy-meta .typed {
+  font-size: 0.8rem;
+}
+.carbon {
+  /* What the top copy's terms leave on the carbon copy. */
+  color: var(--ink);
+  opacity: 0.62;
+  filter: blur(0.25px);
+}
+
+.fields {
+  clear: both;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) auto minmax(0, 1fr);
+  gap: 1.1rem 1.6rem;
+  padding-block-start: 1.4rem;
+}
+.field {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.field-label {
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 620;
+  color: var(--ink-soft);
+}
+.field-help {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.slip input,
+.slip select,
+.slip output {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.3rem 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--ink-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 1.08rem;
+  transition: border-color 150ms;
+}
+.slip input:hover,
+.slip select:hover:not(:disabled) {
+  border-bottom-color: var(--ink);
+}
+.slip input:focus-visible,
+.slip select:focus-visible {
+  border-bottom-color: var(--ink);
+  outline-offset: 4px;
+}
+.slip input[aria-invalid],
+.slip select[aria-invalid] {
+  border-bottom: 2px dashed var(--ink);
+}
+.slip select {
+  appearance: none;
+  padding-inline-end: 1.6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23283a7a' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.2rem center;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.slip select:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.slip output {
+  display: flex;
+  align-items: center;
+  border-bottom-style: dotted;
+}
+.with-unit {
+  display: flex;
+  align-items: stretch;
+}
+.with-unit input,
+.with-unit output {
+  flex: 1;
+}
+.unit {
+  display: flex;
+  align-items: center;
+  padding-inline-start: 0.5rem;
+  border-bottom: 1.5px solid var(--ink-line);
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+.derived .unit {
+  border-bottom-style: dotted;
+}
+
+.toggle {
+  display: flex;
+  gap: 0;
+}
+.toggle label {
+  position: relative;
+  cursor: pointer;
+}
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  min-height: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.toggle span {
+  display: block;
+  min-width: 4.6rem;
+  padding: 0.5rem 0.85rem;
+  border: 1.5px solid var(--ink-line);
+  font-weight: 650;
+  font-size: 0.95rem;
+  text-align: center;
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+.toggle label:first-child span {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.toggle label:last-child span {
+  border-radius: 0 var(--radius) var(--radius) 0;
+  border-inline-start: 0;
+}
+.toggle label:hover span {
+  border-color: var(--ink);
+}
+.toggle input:checked + span {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.toggle input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.quote,
+.outcome {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem 1.4rem;
+  margin: 1.5rem 0 0;
+}
+.quote dt,
+.outcome dt {
+  font-size: 0.78rem;
+  font-weight: 620;
+  color: var(--ink-soft);
+}
+.quote dd,
+.outcome dd {
+  margin: 0.15rem 0 0;
+  font-size: 1rem;
+  min-height: 1.5em;
+}
+.quote dd,
+.outcome dd,
+.slip output,
+.copy-meta .typed {
+  display: inline-block;
+}
+.outcome {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block-start: 1.8rem;
+  padding-block-start: 1.2rem;
+  border-block-start: 1.5px dashed var(--ink-line);
+}
+.outcome dd {
+  font-size: 1.45rem;
+  font-weight: 500;
+}
+
+.note:empty {
+  display: none;
+}
+.note {
+  margin: 0.9rem 0 0;
+  font-weight: 560;
+  font-size: 0.95rem;
+}
+
+.terms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem 1.6rem;
+  margin-block-start: 1.8rem;
+  padding-block-start: 1.3rem;
+  border-block-start: 1.5px dashed var(--ink-line);
+}
+
+.problems {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+}
+.problems:empty {
+  display: none;
+}
+.problems li {
+  padding-inline-start: 0.85rem;
+  border-inline-start: 3px solid var(--ink);
+  font-weight: 560;
+  font-size: 0.95rem;
+}
+
+.signer {
+  margin-block-start: 1.6rem;
+}
+.signer .field-label {
+  margin: 0 0 0.45rem;
+}
+.wallets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wallet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 1.5px solid var(--ink-line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: 620 0.92rem/1.2 var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 150ms;
+}
+.wallet:hover {
+  border-color: var(--ink);
+}
+.wallets li:first-child .wallet {
+  border-color: var(--ink);
+}
+.wallet.is-connected {
+  font-family: var(--mono);
+  font-weight: 500;
+  border-style: solid;
+  border-color: var(--ink);
+  cursor: default;
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.4rem;
+  margin-block-start: 1.7rem;
+}
+.action-state {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-weight: 560;
+}
+.button-sign {
+  font-family: var(--display);
+  font-weight: 760;
+  font-stretch: 115%;
+  font-size: 1.12rem;
+  padding: 0.95em 1.6em;
+}
+
+.ix-preview {
+  margin-block-start: 1.4rem;
+  font-size: 0.85rem;
+}
+.ix-preview summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-weight: 560;
+}
+.ix-preview pre {
+  margin: 0.6rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+/* Perforation: holes punched through to the desk between the copies. */
+.perforation,
+.perf {
+  position: relative;
+  height: 16px;
+  background:
+    radial-gradient(circle, var(--desk) 0 4px, transparent 4.5px) 4px 50% / 20px 16px repeat-x,
+    linear-gradient(var(--paper) 50%, var(--canary) 50%);
+}
+.perf {
+  height: 12px;
+  background:
+    radial-gradient(circle, var(--canvas) 0 3px, transparent 3.5px) 3px 50% / 15px 12px repeat-x,
+    linear-gradient(var(--paper) 50%, var(--canary) 50%);
+}
+.stamp-slot {
+  position: absolute;
+  inset-inline-end: 9%;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ stamp */
+
+.stamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 9.5rem;
+  aspect-ratio: 1;
+  border: 5px solid var(--violet);
+  border-radius: 50%;
+  color: var(--violet);
+  opacity: 0.9;
+  rotate: -12deg;
+  mix-blend-mode: multiply;
+  mask-image: var(--ink-mask);
+  mask-size: 120px 120px;
+  pointer-events: none;
+}
+.stamp::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 2px solid var(--violet);
+  border-radius: inherit;
+}
+.stamp-word {
+  font-family: var(--display);
+  font-weight: 860;
+  font-stretch: 125%;
+  font-size: 1.65rem;
+  letter-spacing: 0.01em;
+}
+.stamp-void {
+  aspect-ratio: auto;
+  width: auto;
+  padding: 0.65rem 1.5rem;
+  border-radius: var(--radius);
+  rotate: -8deg;
+}
+.stamp-void::before {
+  inset: 4px;
+}
+.stamp-void .stamp-word {
+  font-size: 2rem;
+}
+
+@keyframes stamp-land {
+  from {
+    opacity: 0;
+    scale: 1.15;
+    rotate: -4deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stamp.is-landing {
+    animation: stamp-land 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+}
+
+/* --------------------------------------------- loading and ticking */
+
+.is-loading:empty::before {
+  content: "";
+  display: inline-block;
+  width: 6ch;
+  height: 0.85em;
+  border-radius: var(--radius);
+  background: var(--ink-faint);
+  vertical-align: middle;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-loading:empty::before {
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .is-ticking {
+    animation: tick 280ms ease-out;
+  }
+}
+@keyframes tick {
+  from {
+    opacity: 0.3;
+    translate: 0 -0.2em;
+  }
+}
+
+/* --------------------------------------------------------- sticky bar */
+
+.sticky-bar {
+  display: none;
+}
+
+/* ------------------------------------------------------------ proof */
+
+.proof {
+  padding-block: clamp(4.5rem, 9vw, 7.5rem) 2rem;
+}
+.stubs {
+  display: grid;
+  gap: clamp(3rem, 6vw, 4.5rem);
+  max-width: 68rem;
+  margin: 3rem auto 2.5rem;
+  padding-inline: 1.25rem;
+}
+.proof-loading {
+  color: var(--ink-soft);
+}
+.stub {
+  display: grid;
+  grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr);
+  gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+}
+.stub-slip {
+  position: relative;
+  border-radius: var(--radius);
+  box-shadow: var(--lift-1);
+  rotate: -1deg;
+}
+.stub:nth-child(even) .stub-slip {
+  rotate: 0.8deg;
+}
+.stub-copy {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1rem 1.15rem 1.15rem;
+  background-image: var(--paper-grain);
+}
+.stub-white {
+  background-color: var(--paper);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.stub-canary {
+  background-color: var(--canary);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.stub-label {
+  font-size: 0.78rem;
+  font-weight: 620;
+  color: var(--ink-soft);
+}
+.stub-copy .typed {
+  font-size: 0.98rem;
+  font-weight: 500;
+}
+.stub-copy .typed-quiet {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.stub-slip > .stamp {
+  position: absolute;
+  inset-inline-end: 1.2rem;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  width: 6.8rem;
+}
+.stub-slip > .stamp .stamp-word {
+  font-size: 1.2rem;
+}
+.stub-slip > .stamp-void {
+  width: auto;
+}
+.stub-slip > .stamp-void .stamp-word {
+  font-size: 1.5rem;
+}
+
+/* The naive run: a torn slip. Leg A's copy is stamped on its own; leg B's
+   copy has come away and carries nothing. */
+.stub-slip.is-torn {
+  box-shadow: none;
+}
+.stub-top {
+  position: relative;
+  border-radius: var(--radius);
+  box-shadow: var(--lift-1);
+}
+.stub-top .stub-white {
+  border-radius: var(--radius);
+  clip-path: polygon(0 0, 100% 0, 100% 92%, 94% 100%, 86% 94%, 77% 100%, 66% 95%, 55% 100%, 45% 94%, 33% 100%, 22% 95%, 11% 100%, 0 94%);
+  padding-block-end: 1.6rem;
+}
+.stub-top > .stamp {
+  position: absolute;
+  inset-inline-end: 1rem;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  width: 6rem;
+}
+.stub-top > .stamp .stamp-word {
+  font-size: 1.05rem;
+}
+.stub-tornoff {
+  margin-block-start: 1.1rem;
+  rotate: 2.6deg;
+  translate: 0.8rem 0;
+}
+.stub-tornoff .stub-canary {
+  border-radius: 0 0 var(--radius) var(--radius);
+  clip-path: polygon(0 6%, 9% 0, 20% 5%, 31% 0, 43% 6%, 54% 0, 64% 5%, 75% 0, 86% 6%, 100% 0, 100% 100%, 0 100%);
+  padding-block-start: 1.5rem;
+}
+.failed-note {
+  display: block;
+  margin-block-start: 0.45rem;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.stub-facts h3 {
+  font-size: 1.45rem;
+  margin-block-end: 0.5rem;
+}
+.stub-summary {
+  color: var(--ink-soft);
+  max-width: 60ch;
+}
+.positions {
+  border-collapse: collapse;
+  margin-block: 0.5rem 0.3rem;
+  font-size: 0.95rem;
+}
+.positions caption {
+  caption-side: top;
+  text-align: start;
+  font-size: 0.8rem;
+  font-weight: 620;
+  color: var(--ink-soft);
+  padding-block-end: 0.35rem;
+}
+.positions th,
+.positions td {
+  text-align: start;
+  padding: 0.25rem 1.5rem 0.25rem 0;
+}
+.positions thead th {
+  font-size: 0.8rem;
+  font-weight: 620;
+  color: var(--ink-soft);
+}
+.positions tbody th {
+  font-weight: 650;
+}
+.figures {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0;
+}
+.figures > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 1rem;
+}
+.figures dt {
+  font-size: 0.85rem;
+  font-weight: 620;
+  color: var(--ink-soft);
+  padding-block-start: 0.1em;
+}
+.figures dd {
+  margin: 0;
+}
+.said {
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+.log {
+  margin-block-start: 0.9rem;
+}
+.log summary,
+.faq summary {
+  cursor: pointer;
+}
+.log summary {
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+  width: fit-content;
+}
+.log summary:hover {
+  text-decoration-color: var(--ink);
+}
+.log pre {
+  margin: 0.7rem 0 0;
+  padding: 1rem 1.1rem;
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: var(--lift-1);
+  font-size: 0.74rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.provenance {
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+.provenance code {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------- why and faq */
+
+.why {
+  padding-block: 3rem clamp(3rem, 7vw, 5rem);
+}
+.why p {
+  font-size: 1.12rem;
+}
+.faq {
+  padding-block: 2rem clamp(4.5rem, 9vw, 7rem);
+}
+.faq details {
+  border-radius: var(--radius);
+  padding: 0.2rem 0;
+}
+.faq details + details {
+  margin-block-start: 0.4rem;
+}
+.faq summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-block: 0.7rem;
+  font-family: var(--display);
+  font-weight: 720;
+  font-stretch: 112%;
+  font-size: 1.2rem;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary::after {
+  content: "+";
+  font-family: var(--text);
+  font-weight: 500;
+  font-size: 1.4rem;
+  line-height: 1;
+  transition: rotate 180ms ease-out;
+}
+.faq details[open] summary::after {
+  rotate: 45deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq summary::after {
+    transition: none;
+  }
+}
+.faq details > :not(summary) {
+  color: var(--ink-soft);
+}
+.tests {
+  columns: 2 16rem;
+  padding-inline-start: 1.1rem;
+  font-size: 0.9rem;
+}
+
+.footer {
+  color: var(--ink);
+  padding-block: 2.5rem 3.5rem;
+}
+.footer p:not(.wordmark) {
+  font-size: 0.95rem;
+}
+.footer .wordmark {
+  margin-block-end: 0.8rem;
+}
+
+/* ----------------------------------------------------------- narrow */
+
+@media (max-width: 52rem) {
+  .hero-copy {
+    max-width: 36rem;
+    align-self: end;
+  }
+  .hero-photo img {
+    object-position: 70% 50%;
+  }
+  .stub {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stub-slip,
+  .stub:nth-child(even) .stub-slip {
+    max-width: 21rem;
+  }
+}
+
+@media (max-width: 45rem) {
+  .hero::after {
+    background: oklch(0.3 0.09 265 / 0.42);
+  }
+  .hero-copy {
+    padding-block-end: 3rem;
+  }
+  .slip,
+  .slip:focus-within {
+    rotate: none;
+  }
+  .desk {
+    padding-inline: 0.75rem;
+    padding-block-end: 0;
+  }
+  .desk-head {
+    padding-inline: 0.5rem;
+  }
+  .fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .field-market {
+    grid-column: 1 / -1;
+  }
+  .quote {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .quote > div:last-child {
+    grid-column: 1 / -1;
+  }
+  .terms {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .terms > :first-child {
+    grid-column: 1 / -1;
+  }
+  .outcome dd {
+    font-size: 1.2rem;
+  }
+  .toggle span {
+    min-width: 0;
+    padding-inline: 0.7rem;
+  }
+  .stamp-slot {
+    inset-inline-end: 4%;
+  }
+  .stamp {
+    width: 7.5rem;
+  }
+  .stamp-word {
+    font-size: 1.3rem;
+  }
+  .sticky-bar {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 2rem -0.75rem 0;
+    padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .sticky-bar p {
+    margin: 0;
+    font-weight: 600;
+    font-size: 0.92rem;
+    line-height: 1.25;
+  }
+  .sticky-bar .button {
+    flex: none;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+  }
+  .sticky-bar [hidden] {
+    display: none;
+  }
+  .figures > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+}

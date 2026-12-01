@@ -109,6 +109,46 @@ fn program_so_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/deploy/ratiofill.so")
 }
 
+pub const SOL_LOTS: u64 = 1_000; // 10 SOL
+pub const BTC_LOTS: u64 = 150; // 0.015 BTC
+pub const PHOENIX_MARKET_ORDER_LOG: &str = "Phoenix Eternal: Place Market Order";
+/// Phoenix `OrderIocMinimumNotMet`, propagated unchanged through our CPI.
+pub const PHOENIX_IOC_MINIMUM_NOT_MET: u32 = 0x6002;
+
+/// Long 10 SOL, willing to pay up to the second ask level.
+pub fn long_sol() -> Leg {
+    Leg {
+        symbol: "SOL",
+        side: Side::Bid,
+        base_lots: SOL_LOTS,
+        limit_usd: 151.0,
+        ref_usd: 150.5,
+    }
+}
+
+/// Short 0.015 BTC, willing to sell down to the second bid level.
+pub fn short_btc() -> Leg {
+    Leg {
+        symbol: "BTC",
+        side: Side::Ask,
+        base_lots: BTC_LOTS,
+        limit_usd: 99_000.0,
+        ref_usd: 99_500.0,
+    }
+}
+
+/// Dollar-neutral hedge: ~$1,505 long SOL against ~$1,492 short BTC.
+pub fn neutral_hedge() -> PairFill {
+    PairFill {
+        leg_a: long_sol(),
+        leg_b: short_btc(),
+        target_ratio_bps: 10_000,
+        ratio_tolerance_bps: 100,
+        max_combined_slippage_bps: 10,
+        last_valid_slot: START_SLOT + 100,
+    }
+}
+
 /// One leg as a test describes it, in USD for readability.
 #[derive(Clone, Copy)]
 pub struct Leg {
@@ -247,6 +287,7 @@ impl Harness {
                 Err(TxFailure {
                     err: failed.err,
                     logs: failed.meta.logs,
+                    compute_units: failed.meta.compute_units_consumed,
                 })
             }
         }
@@ -305,6 +346,9 @@ pub struct TxOutcome {
 pub struct TxFailure {
     pub err: TransactionError,
     pub logs: Vec<String>,
+    /// Read by the proof export; `pair_fill` does not need it.
+    #[allow(dead_code)]
+    pub compute_units: u64,
 }
 
 impl TxFailure {

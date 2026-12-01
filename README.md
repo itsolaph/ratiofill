@@ -108,6 +108,47 @@ npm --prefix client run typecheck
 
 Phoenix is deployed on mainnet only, so the test harness defaults to fetching the mainnet protocol BPFs. The fetch reads programdata accounts from a public RPC (override with `PHOENIX_MAINNET_RPC_URL`) and caches them under `target/deploy/.cache` for 24 hours. Missing artifacts fail the suite rather than skipping it.
 
+## Proof export
+
+`programs/ratiofill/tests/export_proof.rs` runs five scenarios in LiteSVM against the mainnet Phoenix Eternal BPF and writes what each run did to `web/public/proof/scenarios.json`. The web page's proof board renders that file. The scenarios are atomic fill, leg B unfillable, the naive two-transaction path, ratio out of tolerance, and slippage over budget.
+
+Each scenario records:
+- the instructions sent (params and data hex);
+- success or the error name and code;
+- compute units and trimmed program logs;
+- trader positions read back from the Phoenix trader account before and after;
+- fills decoded from Phoenix return data, including fills a revert rolled back.
+
+Provenance: the Phoenix program id, the sha256 of the BPF that was loaded, the rise-public git revision and the run time. Regenerate after building the program:
+
+```sh
+cargo build-sbf --manifest-path programs/ratiofill/Cargo.toml
+RATIOFILL_EXPORT=web/public/proof/scenarios.json \
+  cargo test --manifest-path programs/ratiofill/Cargo.toml --test export_proof
+```
+
+Without `RATIOFILL_EXPORT` the test is a no-op, so the normal suite stays read-only. Two exports differ only in `runAt` (and in `phoenixBpfFetchedAt` when the 24-hour BPF cache has been refreshed in between).
+
+## Web app
+
+`web/` is the landing page and live pair ticket: Vite and vanilla TypeScript, with no UI framework. It imports sizing, quoting and instruction encoding straight from `client/src` and uses the client's single install of `@solana/kit` and the Rise SDK, so install the client first:
+
+```sh
+npm --prefix client install
+npm --prefix web install
+npm --prefix web run dev          # or: run build, run preview
+npm --prefix web test             # model vs. the LiteSVM run, proof rendering, wallet order
+npm --prefix web run typecheck
+```
+
+- **Markets and books** come from the public Phoenix API: `/v1/view/exchange/markets`, `/v1/view/exchange/keys` and `/v1/view/orderbook/<SYMBOL>`. Books refresh every 4 s and pause while the tab is hidden.
+- **Deployment check**: the page reads the RatioFill program account through `VITE_RPC_URL`. The default is `https://solana-rpc.publicnode.com`, because `api.mainnet-beta.solana.com` answers browser origins with 403.
+- **When the program is missing**, the ticket says so and points to the proof board. Nothing is ever sent: the most the page does is `simulateTransaction` when the program is deployed and a wallet is connected.
+- **Wallets** are discovered through Wallet Standard, with Solflare listed first, then Phantom and Backpack. The page only calls `standard:connect` to read the signer's address.
+- **The GitHub link** is set in `web/src/config.ts` (`GITHUB_URL`).
+
+Screenshots for review: `node web/scripts/shoot-page.mjs <url> ./shots --root web` (full-page slices plus an overflow report) and `node web/scripts/shoot-viewport.mjs` (scrolled viewport, for the sticky bar and focus states).
+
 ## Client and CLI
 
 `client/` is a small TypeScript library and CLI built on [`@ellipsis-labs/rise`](https://www.npmjs.com/package/@ellipsis-labs/rise) and `@solana/kit`. It reads Phoenix exchange metadata (markets, global trader index and active trader buffer accounts) and live L2 books from `https://perp-api.phoenix.trade`. It then:
@@ -128,6 +169,8 @@ node client/src/cli.ts fill --a SOL:long:10 --b BTC:short --ratio 1 \
 ## Credits
 
 Built on the [Phoenix Rise SDK](https://github.com/Ellipsis-Labs/rise-public) (MIT): the `phoenix-rise` CPI helpers and account views, the `phoenix-rise-litesvm-test` localnet fixture, and the `@ellipsis-labs/rise` TypeScript SDK. Phoenix documentation: <https://docs.phoenix.trade>.
+
+Web type: Archivo, Public Sans and IBM Plex Mono (SIL Open Font License, via Fontsource; licences in `web/public/fonts`). Photography generated for this project.
 
 ## License
 
