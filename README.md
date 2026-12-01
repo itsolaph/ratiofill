@@ -4,6 +4,12 @@ Open a hedged pair on Phoenix perps in one atomic Solana instruction, for exampl
 
 **Mainnet program:** [`ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q`](https://explorer.solana.com/address/ExuzgAz5qBNB2i4vUKNiCMA3Am7QmreMcqnqnfWT9B5q) (deploy tx [`36TV6aDg…JzhE2G`](https://explorer.solana.com/tx/36TV6aDgNofZeipJe79H5XDNwU2RfJXZ9jdf4oTf8L4N5gnePoBdPRKxGWgyNHkFyLutCe4s4J1iTbk9ufJzhE2G)). The on-chain bytes match `target/deploy/ratiofill.so` built from this repository (sha256 `6e6fd364…daad34`).
 
+**First live pair fills (mainnet, 10 SOL lots vs 1 BTC lot):**
+- Open: long SOL / short BTC, [`2c8vHeBw…TfeDvePq`](https://explorer.solana.com/tx/2c8vHeBwtGdz98CUMuA9hK7XfBLQZp2Yo2JV85Ve97cmvuoD7YarSc2yE1TgBJUcGgLXnDREiChbYemrTfeDvePq): `ratiofill: filled a=10@7353 b=1@60529 ratio_bps=8231 slip_bps=5`, 381,402 CU.
+- Close: short SOL / long BTC, [`26AFXmXJ…7dS7CbhVE`](https://explorer.solana.com/tx/26AFXmXJ3BosTCBhCAYawehJGxkpykoJnSN5APYVFpH8zAieVjnjBAPh3NMjrNAGVioX55UgeUSVpRE7dS7CbhVE): `ratiofill: filled a=10@7346 b=1@60570 ratio_bps=8244 slip_bps=3`.
+
+A live pair fill uses about 381k CU, so the client asks for 800k (the earlier 400k ceiling was too tight on mainnet). `client/scripts/onboard.ts` registers a Phoenix trader and deposits native SOL collateral; `client/scripts/withdraw-sol.ts` takes it back out.
+
 ## The problem: legging risk
 
 A pair or hedge trade is two orders. Sent as two transactions, the first leg can fill while the second fails: the book moved, liquidity was pulled, the transaction expired or simply dropped. The trader is left holding a naked directional position they never wanted, usually at the worst moment.
